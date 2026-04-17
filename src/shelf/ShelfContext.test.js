@@ -211,3 +211,14 @@ test("a snapshot error sets ready true", () => {
   expect(shelf.ready).toBe(true);
   warn.mockRestore();
 });
+
+test("ready waits for titles, dismissed and profile", () => {
+  render(ui());
+  expect(shelf.ready).toBe(false);
+  act(() => shelfCbs[0].cb(new Map()));
+  expect(shelf.ready).toBe(false);
+  act(() => dismissedCbs[0].cb(new Set()));
+  expect(shelf.ready).toBe(false);
+  act(() => profileCbs[0].cb({ region: "DE" }));
+  expect(shelf.ready).toBe(true);
+});
