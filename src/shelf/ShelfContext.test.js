@@ -259,3 +259,11 @@ const imported = [
   { mediaType: "movie", tmdbId: 1, title: "A", posterPath: null, status: "watched", rating: 4, watchedAt: new Date("2024-01-01"), progress: null },
   { mediaType: "tv", tmdbId: 2, title: "B", posterPath: null, status: "want", rating: null, watchedAt: null, progress: null },
 ];
+
+test("importEntries saves everything to the guest shelf at once", async () => {
+  useAuth.mockReturnValue({ user: null });
+  render(ui());
+  await act(() => shelf.importEntries(imported));
+  expect(guest.readEntries().get("movie_1")).toMatchObject({ rating: 4, status: "watched" });
+  expect(guest.readEntries().get("tv_2")).toMatchObject({ status: "want" });
+});
