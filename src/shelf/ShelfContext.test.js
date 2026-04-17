@@ -232,3 +232,30 @@ test("an error on any one listener counts as delivered for it", () => {
   expect(shelf.ready).toBe(true);
   warn.mockRestore();
 });
+
+test("ready is false on the first render after a user appears", () => {
+  useAuth.mockReturnValue({ user: null });
+  const seen = [];
+  function Spy() {
+    seen.push(useShelf().ready);
+    return null;
+  }
+  const spyUi = () => (
+    <ShelfProvider>
+      <Spy />
+    </ShelfProvider>
+  );
+  const { rerender } = render(spyUi());
+  // signed out: the guest shelf is always ready (it may render twice as it loads)
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.every((r) => r === true)).toBe(true);
+  const before = seen.length;
+  useAuth.mockReturnValue({ user: { uid: "A" } });
+  rerender(spyUi());
+  expect(seen.slice(before).every((r) => r === false)).toBe(true);
+});
+
+const imported = [
+  { mediaType: "movie", tmdbId: 1, title: "A", posterPath: null, status: "watched", rating: 4, watchedAt: new Date("2024-01-01"), progress: null },
+  { mediaType: "tv", tmdbId: 2, title: "B", posterPath: null, status: "want", rating: null, watchedAt: null, progress: null },
+];
