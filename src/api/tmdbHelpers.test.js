@@ -55,3 +55,18 @@ test("defaultRegion", () => {
   expect(defaultRegion("fr")).toBe("US");
   expect(defaultRegion(undefined)).toBe("US");
 });
+
+test("pickRuntimeMinutes movie and tv", () => {
+  expect(pickRuntimeMinutes({ runtime: 120 }, "movie")).toBe(120);
+  expect(pickRuntimeMinutes({}, "movie")).toBeNull();
+  expect(
+    pickRuntimeMinutes(
+      { number_of_episodes: 10, episode_run_time: [], last_episode_to_air: { runtime: 50 } },
+      "tv"
+    )
+  ).toBe(500);
+  expect(
+    pickRuntimeMinutes({ number_of_episodes: 4, episode_run_time: [30] }, "tv")
+  ).toBe(120);
+  expect(pickRuntimeMinutes({}, "tv")).toBeNull();
+});
