@@ -40,3 +40,23 @@ test("validateEntry rejects rating 6 and status 'seen'", () => {
   expect(() => validateEntry({ ...base, mediaType: "book" })).toThrow();
   expect(validateEntry({ ...base, rating: 4 }).rating).toBe(4);
 });
+
+test("saveEntry writes to users/{uid}/titles/{mediaType}_{id}", async () => {
+  await saveEntry("u1", base);
+  expect(doc).toHaveBeenCalledWith(
+    { fake: true },
+    "users",
+    "u1",
+    "titles",
+    "movie_5",
+  );
+  expect(setDoc).toHaveBeenCalledWith(
+    { path: "users/u1/titles/movie_5" },
+    expect.objectContaining({
+      mediaType: "movie",
+      tmdbId: 5,
+      updatedAt: "SERVER_TS",
+    }),
+    { merge: true },
+  );
+});
