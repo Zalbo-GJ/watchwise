@@ -125,3 +125,20 @@ test("signed-out mutators save to the guest shelf in localStorage", async () => 
   expect(Object.keys(stored.titles).sort()).toEqual(["movie_5", "tv_9"]);
   expect(store.saveEntry).not.toHaveBeenCalled();
 });
+
+test("signing in moves the guest shelf into the account, then clears it", async () => {
+  useAuth.mockReturnValue({ user: null });
+  const { rerender } = render(ui());
+  await act(() => shelf.setStatus(movie, "want"));
+  await act(() => shelf.dismissTitle(tv));
+  useAuth.mockReturnValue({ user: { uid: "A" } });
+  rerender(ui());
+  await act(async () => {
+    shelfCbs[0].cb(new Map());
+    dismissedCbs[0].cb(new Set());
+    profileCbs[0].cb({ region: "US", providers: [] });
+  });
+  expect(store.saveEntry).toHaveBeenCalledWith("A", expect.objectContaining({ tmdbId: 5, status: "want" }));
+  expect(store.dismiss).toHaveBeenCalledWith("A", "tv", 9);
+  expect(guest.hasGuestData()).toBe(false);
+});
