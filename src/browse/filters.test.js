@@ -36,3 +36,10 @@ test("builds a movie discover query", () => {
     with_watch_providers: "8|9", watch_region: "GB", with_watch_monetization_types: "flatrate",
   });
 });
+
+test("newest series stop at today and skip services when none are chosen", () => {
+  const q = toDiscover("tv", parse("sort=new&runtime=short&services=1"), { providers: [], today: new Date("2026-11-20") });
+  expect(q).toMatchObject({ sort_by: "first_air_date.desc", "first_air_date.lte": "2026-11-20", "with_runtime.lte": 29 });
+  expect(q.with_watch_providers).toBeUndefined();
+  expect(q["with_runtime.gte"]).toBeUndefined();
+});
