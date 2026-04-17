@@ -42,4 +42,9 @@ describe("pickFurther", () => {
     const local = mk({ status: "watching", progress: { season: 2, episode: 4 } });
     expect(pickFurther(remote, local)).toBeNull();
   });
+
+  it("returns null on a full tie", () => {
+    const remote = mk({ status: "watching", progress: { season: 2, episode: 4 } });
+    expect(pickFurther(remote, { ...remote })).toBeNull();
+  });
 });
