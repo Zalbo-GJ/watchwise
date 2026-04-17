@@ -49,3 +49,17 @@ test("exposes user after auth state change", async () => {
   expect(screen.getByText("u1")).toBeInTheDocument();
   expect(ctx.user).toEqual({ uid: "u1", displayName: "Ann", photoURL: null });
 });
+
+test("falls back to redirect when popup is blocked", async () => {
+  signInWithPopup.mockRejectedValue({ code: "auth/popup-blocked" });
+  signInWithRedirect.mockResolvedValue();
+  render(
+    <AuthProvider>
+      <Probe />
+    </AuthProvider>,
+  );
+  await act(async () => {
+    await ctx.signIn();
+  });
+  expect(signInWithRedirect).toHaveBeenCalledTimes(1);
+});
