@@ -1,0 +1,100 @@
+import { act, render } from "@testing-library/react";
+import { ShelfProvider, useShelf } from "./ShelfContext";
+import { useAuth } from "../auth/AuthContext";
+import * as store from "./shelfStore";
+import * as guest from "./localStore";
+import * as social from "../social/socialStore";
+
+jest.mock("../firebase", () => ({ firebaseConfigured: true }));
+jest.mock("../auth/AuthContext", () => ({ useAuth: jest.fn() }));
+jest.mock("../social/socialStore", () => ({
+  subscribeLists: jest.fn(() => () => {}),
+  createList: jest.fn(() => Promise.resolve("L1")),
+  updateList: jest.fn(() => Promise.resolve()),
+  deleteList: jest.fn(() => Promise.resolve()),
+  writeProfile: jest.fn(() => Promise.resolve()),
+  removeProfile: jest.fn(() => Promise.resolve()),
+  shareableEntries: jest.requireActual("../social/socialStore").shareableEntries,
+}));
+jest.mock("./shelfStore", () => ({
+  subscribeShelf: jest.fn(),
+  subscribeDismissed: jest.fn(),
+  subscribeProfile: jest.fn(),
+  ensureProfile: jest.fn(),
+  saveEntry: jest.fn(),
+  saveEntries: jest.fn(() => Promise.resolve()),
+  saveProfile: jest.fn(),
+  dismiss: jest.fn(),
+  removeEntry: jest.fn(),
+  validateEntry: jest.fn((e) => e),
+}));
+
+let shelf;
+function Probe() {
+  shelf = useShelf();
+  return null;
+}
+const ui = () => (
+  <ShelfProvider>
+    <Probe />
+  </ShelfProvider>
+);
+
+let unsubs;
+let shelfCbs;
+let dismissedCbs;
+let profileCbs;
+beforeEach(() => {
+  window.localStorage.clear();
+  guest._reset();
+  unsubs = [];
+  shelfCbs = [];
+  dismissedCbs = [];
+  profileCbs = [];
+  const sub = (uid, cb, onError) => {
+    const u = jest.fn();
+    unsubs.push(u);
+    return u;
+  };
+  store.subscribeShelf.mockImplementation((uid, cb, onError) => {
+    shelfCbs.push({ uid, cb, onError });
+    return sub();
+  });
+  store.subscribeDismissed.mockImplementation((uid, cb, onError) => {
+    dismissedCbs.push({ uid, cb, onError });
+    return sub();
+  });
+  store.subscribeProfile.mockImplementation((uid, cb, onError) => {
+    profileCbs.push({ uid, cb, onError });
+    return sub();
+  });
+  store.ensureProfile.mockResolvedValue();
+  store.saveEntry.mockResolvedValue();
+  store.dismiss.mockResolvedValue();
+  store.removeEntry.mockResolvedValue();
+  store.saveProfile.mockResolvedValue();
+  store.saveEntries.mockResolvedValue();
+  social.subscribeLists.mockImplementation(() => jest.fn());
+  social.createList.mockResolvedValue("L1");
+  social.updateList.mockResolvedValue();
+  social.deleteList.mockResolvedValue();
+  social.writeProfile.mockResolvedValue();
+  social.removeProfile.mockResolvedValue();
+  useAuth.mockReturnValue({ user: { uid: "A" } });
+});
+
+const movie = { mediaType: "movie", id: 5, title: "T", posterPath: "/p.jpg" };
+const tv = { mediaType: "tv", id: 9, title: "S", posterPath: null };
+const saved = () => store.saveEntry.mock.calls[0][1];
+
+test("unsubscribes on user change and on unmount", () => {
+  const { rerender, unmount } = render(ui());
+  const first = [...unsubs];
+  expect(first).toHaveLength(3);
+  useAuth.mockReturnValue({ user: { uid: "B" } });
+  rerender(ui());
+  first.forEach((u) => expect(u).toHaveBeenCalledTimes(1));
+  const second = unsubs.slice(3);
+  unmount();
+  second.forEach((u) => expect(u).toHaveBeenCalledTimes(1));
+});
