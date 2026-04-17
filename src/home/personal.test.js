@@ -26,3 +26,13 @@ test("freshOnly drops shelf and dismissed titles", () => {
 test("newOnServices returns nothing without services", async () => {
   expect(await newOnServices({ providers: [], region: "US" })).toEqual([]);
 });
+
+test("newOnServices interleaves films and series on your services", async () => {
+  const spy = jest.spyOn(tmdb, "discover").mockImplementation(async (type) =>
+    [1, 2].map((id) => ({ mediaType: type, id })),
+  );
+  const out = await newOnServices({ providers: [8, 337], region: "US" });
+  expect(out.map((t) => `${t.mediaType}${t.id}`)).toEqual(["movie1", "tv1", "movie2", "tv2"]);
+  expect(spy.mock.calls[0][1]).toMatchObject({ with_watch_providers: "8|337", watch_region: "US" });
+  spy.mockRestore();
+});
