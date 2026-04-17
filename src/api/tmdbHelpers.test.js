@@ -49,3 +49,9 @@ test("pickProviders merges and dedupes for region", () => {
   expect(pickProviders(wp, "FR")).toEqual([]);
   expect(pickProviders(undefined, "US")).toEqual([]);
 });
+
+test("defaultRegion", () => {
+  expect(defaultRegion("en-GB")).toBe("GB");
+  expect(defaultRegion("fr")).toBe("US");
+  expect(defaultRegion(undefined)).toBe("US");
+});
