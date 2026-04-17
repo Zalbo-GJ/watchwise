@@ -66,3 +66,10 @@ test("validateEntry rejects a bad rewatches field", () => {
   expect(() => validateEntry({ ...base, rewatches: [1] })).toThrow("Invalid rewatches");
   expect(validateEntry({ ...base, rewatches: ["2026-11-20T20:00:00.000Z"] }).rewatches).toHaveLength(1);
 });
+
+test("shelfStore round-trips rewatches", () => {
+  const rw = ["2026-11-20T20:00:00.000Z"];
+  expect(toDoc({ ...base, rewatches: rw }).rewatches).toEqual(rw);
+  expect(fromDoc({ ...base }).rewatches).toEqual([]);
+  expect(fromDoc({ ...base, rewatches: rw }).rewatches).toEqual(rw);
+});
