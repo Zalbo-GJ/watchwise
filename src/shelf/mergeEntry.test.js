@@ -17,4 +17,10 @@ describe("pickFurther", () => {
     const local = mk({ status: "watching" });
     expect(pickFurther(undefined, local)).toBe(local);
   });
+
+  it("keeps local progress and remote rating when local is further", () => {
+    const remote = mk({ status: "watching", progress: { season: 1, episode: 3 }, rating: 4 });
+    const local = mk({ status: "watching", progress: { season: 2, episode: 1 } });
+    expect(pickFurther(remote, local)).toEqual({ ...local, rating: 4 });
+  });
 });
