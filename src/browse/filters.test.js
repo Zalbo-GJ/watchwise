@@ -16,3 +16,10 @@ test("toParams round-trips and leaves defaults out", () => {
   expect(toParams(parse(s)).toString()).toBe(s);
   expect(toParams(DEFAULTS).toString()).toBe("");
 });
+
+test("counts active filters", () => {
+  expect(activeCount(parse("sort=top&page=4"))).toBe(0);
+  expect(activeCount(parse("genres=1,2&from=2000&to=2010&services=1"))).toBe(3);
+  expect(isPlainPopular(parse("page=2&hide=watched"))).toBe(true);
+  expect(isPlainPopular(parse("genres=18"))).toBe(false);
+});
