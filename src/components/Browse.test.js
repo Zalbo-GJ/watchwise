@@ -35,3 +35,17 @@ test("without filters it shows the popular list", async () => {
   expect(await screen.findByText("Popular One")).toBeInTheDocument();
   expect(tmdb.discoverPage).not.toHaveBeenCalled();
 });
+
+test("picking a genre and rating queries discover and updates the URL", async () => {
+  at("/movie");
+  fireEvent.click(screen.getByRole("button", { name: /Filters/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Action" }));
+  await waitFor(() => expect(search).toBe("?genres=28"));
+  fireEvent.click(screen.getByRole("radio", { name: "7+ ★" }));
+  await waitFor(() => expect(search).toBe("?genres=28&rating=7"));
+  await waitFor(() =>
+    expect(tmdb.discoverPage).toHaveBeenLastCalledWith("movie", expect.objectContaining({ with_genres: "28", "vote_average.gte": 7 })),
+  );
+  expect(await screen.findByText("42 titles")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Remove filter: Action" })).toBeInTheDocument();
+});
