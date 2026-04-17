@@ -22,3 +22,7 @@ test("freshOnly drops shelf and dismissed titles", () => {
   const titles = [1, 2, 3].map((id) => ({ mediaType: "movie", id }));
   expect(freshOnly(titles, entries, dismissed).map((t) => t.id)).toEqual([3]);
 });
+
+test("newOnServices returns nothing without services", async () => {
+  expect(await newOnServices({ providers: [], region: "US" })).toEqual([]);
+});
