@@ -47,4 +47,10 @@ describe("pickFurther", () => {
     const remote = mk({ status: "watching", progress: { season: 2, episode: 4 } });
     expect(pickFurther(remote, { ...remote })).toBeNull();
   });
+
+  it("returns local when remote is want and local is watching", () => {
+    const remote = mk({ status: "want" });
+    const local = mk({ status: "watching" });
+    expect(pickFurther(remote, local)).toEqual(local);
+  });
 });
