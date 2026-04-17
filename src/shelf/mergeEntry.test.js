@@ -66,3 +66,9 @@ test("pickFurther unions rewatches when the guest copy wins", () => {
   const r = pickFurther(mk({ status: "watching", rewatches: ["b", "a"] }), mk({ status: "watched", rewatches: ["c", "a"] }));
   expect(r.rewatches).toEqual(["a", "b", "c"]);
 });
+
+test("pickFurther keeps guest rewatches when the account copy stays", () => {
+  const remote = mk({ status: "watched", rewatches: ["a"] });
+  expect(pickFurther(remote, mk({ status: "watched", rewatches: ["a", "b"] }))).toEqual({ ...remote, rewatches: ["a", "b"] });
+  expect(pickFurther(remote, mk({ status: "watched", rewatches: ["a"] }))).toBeNull();
+});
