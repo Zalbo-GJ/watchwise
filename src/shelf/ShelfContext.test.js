@@ -288,3 +288,9 @@ test("guest lists: create, add and remove a title", async () => {
   await act(() => shelf.toggleInList(id, { mediaType: "movie", id: 5 }));
   expect(shelf.lists[0].items).toEqual([]);
 });
+
+test("setSharing needs an account", async () => {
+  useAuth.mockReturnValue({ user: null });
+  render(ui());
+  await expect(shelf.setSharing(true)).rejects.toThrow("signin-required");
+});
