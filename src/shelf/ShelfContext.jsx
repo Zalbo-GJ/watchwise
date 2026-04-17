@@ -332,3 +332,7 @@ export function ShelfProvider({ children }) {
     <ShelfContext.Provider value={value}>{children}</ShelfContext.Provider>
   );
 }
+
+export function useShelf() {
+  return useContext(ShelfContext);
+}
