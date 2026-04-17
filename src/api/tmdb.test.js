@@ -70,3 +70,17 @@ test("searchMulti drops people", async () => {
   expect(res).toHaveLength(1);
   expect(res[0]).toMatchObject({ id: 2, title: "X", mediaType: "movie" });
 });
+
+test("getTrending keeps only movie and tv results", async () => {
+  global.fetch.mockResolvedValueOnce(
+    okResponse({
+      results: [
+        { id: 1, media_type: "movie", title: "A" },
+        { id: 2, media_type: "person", name: "P" },
+        { id: 3, media_type: "tv", name: "B" },
+      ],
+    })
+  );
+  const out = await getTrending();
+  expect(out.map((t) => t.id)).toEqual([1, 3]);
+});
