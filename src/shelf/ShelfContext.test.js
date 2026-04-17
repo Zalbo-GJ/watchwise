@@ -198,3 +198,16 @@ test("a missing title defaults to empty string", async () => {
   expect(saved().title).toBe("");
   expect(saved().posterPath).toBeNull();
 });
+
+test("a snapshot error sets ready true", () => {
+  const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  render(ui());
+  expect(shelf.ready).toBe(false);
+  act(() => {
+    shelfCbs[0].onError(new Error("permission-denied"));
+    dismissedCbs[0].cb(new Set());
+    profileCbs[0].cb(null);
+  });
+  expect(shelf.ready).toBe(true);
+  warn.mockRestore();
+});
