@@ -23,4 +23,11 @@ describe("pickFurther", () => {
     const local = mk({ status: "watching", progress: { season: 2, episode: 1 } });
     expect(pickFurther(remote, local)).toEqual({ ...local, rating: 4 });
   });
+
+  it("keeps remote watchedAt when local's is null", () => {
+    const d = new Date(2020, 1, 1);
+    const remote = mk({ status: "watching", progress: { season: 1, episode: 1 }, watchedAt: d });
+    const local = mk({ status: "watched" });
+    expect(pickFurther(remote, local).watchedAt).toBe(d);
+  });
 });
