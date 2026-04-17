@@ -49,3 +49,11 @@ test("picking a genre and rating queries discover and updates the URL", async ()
   expect(await screen.findByText("42 titles")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Remove filter: Action" })).toBeInTheDocument();
 });
+
+test("hide watched removes titles you've watched; clear all resets", async () => {
+  at("/movie?genres=18&hide=watched");
+  expect(await screen.findByText("Alpha")).toBeInTheDocument();
+  expect(screen.queryByText("Seen It")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+  await waitFor(() => expect(search).toBe(""));
+});
