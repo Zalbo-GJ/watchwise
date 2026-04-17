@@ -222,3 +222,13 @@ test("ready waits for titles, dismissed and profile", () => {
   act(() => profileCbs[0].cb({ region: "DE" }));
   expect(shelf.ready).toBe(true);
 });
+
+test("an error on any one listener counts as delivered for it", () => {
+  const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  render(ui());
+  act(() => shelfCbs[0].cb(new Map()));
+  act(() => dismissedCbs[0].cb(new Set()));
+  act(() => profileCbs[0].onError(new Error("denied")));
+  expect(shelf.ready).toBe(true);
+  warn.mockRestore();
+});
