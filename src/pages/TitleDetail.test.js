@@ -55,3 +55,9 @@ test("TitleDetail renders title, trailer iframe and providers", async () => {
   expect(screen.queryByText(/NoPic/)).toBeNull();
   expect(screen.getByText("Reloaded")).toBeInTheDocument();
 });
+
+test("TitleDetail shows not-streaming line for empty region", async () => {
+  getDetails.mockResolvedValue(details);
+  renderAt("FR");
+  expect(await screen.findByText("Not streaming in FR")).toBeInTheDocument();
+});
