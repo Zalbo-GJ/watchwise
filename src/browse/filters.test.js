@@ -10,3 +10,9 @@ test("parses the URL and ignores junk", () => {
   });
   expect(parse("sort=nope&rating=9&lang=xx&page=-2")).toMatchObject({ sort: "popular", rating: 0, lang: "", page: 1 });
 });
+
+test("toParams round-trips and leaves defaults out", () => {
+  const s = "sort=new&genres=18&rating=6&from=2000&to=2010&runtime=short&lang=fr&services=1&hide=watched&page=2";
+  expect(toParams(parse(s)).toString()).toBe(s);
+  expect(toParams(DEFAULTS).toString()).toBe("");
+});
