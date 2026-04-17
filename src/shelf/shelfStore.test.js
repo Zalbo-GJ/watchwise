@@ -60,3 +60,9 @@ test("saveEntry writes to users/{uid}/titles/{mediaType}_{id}", async () => {
     { merge: true },
   );
 });
+
+test("validateEntry rejects a bad rewatches field", () => {
+  expect(() => validateEntry({ ...base, rewatches: "x" })).toThrow("Invalid rewatches");
+  expect(() => validateEntry({ ...base, rewatches: [1] })).toThrow("Invalid rewatches");
+  expect(validateEntry({ ...base, rewatches: ["2026-11-20T20:00:00.000Z"] }).rewatches).toHaveLength(1);
+});
