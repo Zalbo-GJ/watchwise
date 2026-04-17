@@ -54,3 +54,10 @@ test("tmdbGet retries once on 429", async () => {
   await expect(promise).resolves.toEqual({ done: true });
   expect(global.fetch).toHaveBeenCalledTimes(2);
 });
+
+test("tmdbGet throws TmdbError on 500", async () => {
+  global.fetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+  const promise = tmdbGet("/movie/popular");
+  await expect(promise).rejects.toMatchObject({ status: 500 });
+  await expect(promise).rejects.toBeInstanceOf(TmdbError);
+});
