@@ -33,3 +33,12 @@ test("normalizeTitle handles tv names and missing dates", () => {
   });
   expect(titleKey(t)).toBe("tv_1");
 });
+
+test("tmdbGet caches identical requests", async () => {
+  global.fetch.mockResolvedValue(okResponse({ a: 1 }));
+  const first = await tmdbGet("/movie/popular", { page: 1, b: 2 });
+  const second = await tmdbGet("/movie/popular", { b: 2, page: 1 });
+  expect(first).toEqual({ a: 1 });
+  expect(second).toEqual({ a: 1 });
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});
