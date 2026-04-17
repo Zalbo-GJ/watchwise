@@ -267,3 +267,10 @@ test("importEntries saves everything to the guest shelf at once", async () => {
   expect(guest.readEntries().get("movie_1")).toMatchObject({ rating: 4, status: "watched" });
   expect(guest.readEntries().get("tv_2")).toMatchObject({ status: "want" });
 });
+
+test("importEntries uses one batched save when signed in", async () => {
+  useAuth.mockReturnValue({ user: { uid: "A" } });
+  render(ui());
+  await act(() => shelf.importEntries(imported));
+  expect(store.saveEntries).toHaveBeenCalledWith("A", imported);
+});
