@@ -154,3 +154,12 @@ test("rate on an off-shelf title saves it as watched", async () => {
   );
   expect(saved().watchedAt).toBeInstanceOf(Date);
 });
+
+test("setStatus watched sets watchedAt when null", async () => {
+  render(ui());
+  await act(async () => {
+    await shelf.setStatus(movie, "watched");
+  });
+  expect(saved().status).toBe("watched");
+  expect(saved().watchedAt).toBeInstanceOf(Date);
+});
