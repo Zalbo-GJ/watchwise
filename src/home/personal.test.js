@@ -15,3 +15,10 @@ test("topRatedSeeds keeps 4-5 star titles, best and newest first", () => {
   ]);
   expect(topRatedSeeds(entries).map((e) => e.tmdbId)).toEqual([4, 2]);
 });
+
+test("freshOnly drops shelf and dismissed titles", () => {
+  const entries = new Map([entry(1, 5, "2026-01-01")]);
+  const dismissed = new Set(["movie_2"]);
+  const titles = [1, 2, 3].map((id) => ({ mediaType: "movie", id }));
+  expect(freshOnly(titles, entries, dismissed).map((t) => t.id)).toEqual([3]);
+});
