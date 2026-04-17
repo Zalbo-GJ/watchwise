@@ -294,3 +294,22 @@ test("setSharing needs an account", async () => {
   render(ui());
   await expect(shelf.setSharing(true)).rejects.toThrow("signin-required");
 });
+
+test("setSharing on publishes watched titles only; off removes the copy", async () => {
+  useAuth.mockReturnValue({ user: { uid: "A", displayName: "Zee" } });
+  render(ui());
+  act(() => {
+    shelfCbs[0].cb(new Map([
+      ["movie_1", { mediaType: "movie", tmdbId: 1, title: "A", status: "watched", rating: 5, watchedAt: null }],
+      ["movie_2", { mediaType: "movie", tmdbId: 2, title: "B", status: "want", rating: null, watchedAt: null }],
+    ]));
+  });
+  await act(() => shelf.setSharing(true));
+  expect(store.saveProfile).toHaveBeenCalledWith("A", { sharing: true });
+  const [uid, payload] = social.writeProfile.mock.calls[0];
+  expect(uid).toBe("A");
+  expect(payload.name).toBe("Zee");
+  expect(payload.titles.map((t) => t.tmdbId)).toEqual([1]);
+  await act(() => shelf.setSharing(false));
+  expect(social.removeProfile).toHaveBeenCalledWith("A");
+});
