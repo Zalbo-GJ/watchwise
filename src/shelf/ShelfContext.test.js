@@ -274,3 +274,17 @@ test("importEntries uses one batched save when signed in", async () => {
   await act(() => shelf.importEntries(imported));
   expect(store.saveEntries).toHaveBeenCalledWith("A", imported);
 });
+
+test("guest lists: create, add and remove a title", async () => {
+  useAuth.mockReturnValue({ user: null });
+  render(ui());
+  let id;
+  await act(async () => {
+    id = await shelf.createList("  Halloween ");
+  });
+  expect(shelf.lists[0]).toMatchObject({ id, name: "Halloween", public: false, items: [] });
+  await act(() => shelf.toggleInList(id, { mediaType: "movie", id: 5, title: "Alien", posterPath: null, year: "1979" }));
+  expect(shelf.lists[0].items).toEqual([{ mediaType: "movie", tmdbId: 5, title: "Alien", posterPath: null, year: "1979" }]);
+  await act(() => shelf.toggleInList(id, { mediaType: "movie", id: 5 }));
+  expect(shelf.lists[0].items).toEqual([]);
+});
