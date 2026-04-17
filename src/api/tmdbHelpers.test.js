@@ -30,3 +30,22 @@ test("pickTrailer falls back to any trailer, then teaser", () => {
     pickTrailer({ results: [{ site: "YouTube", type: "Teaser", key: "t" }] })
   ).toBe("t");
 });
+
+test("pickProviders merges and dedupes for region", () => {
+  const wp = {
+    results: {
+      US: {
+        flatrate: [{ provider_id: 8, provider_name: "Netflix", logo_path: "/n.jpg", display_priority: 2 }],
+        ads: [
+          { provider_id: 8, provider_name: "Netflix", logo_path: "/n.jpg", display_priority: 2 },
+          { provider_id: 73, provider_name: "Tubi", logo_path: "/t.jpg", display_priority: 1 },
+        ],
+      },
+    },
+  };
+  const out = pickProviders(wp, "US");
+  expect(out).toHaveLength(2);
+  expect(out[0]).toEqual({ id: 73, name: "Tubi", logoPath: "/t.jpg" });
+  expect(pickProviders(wp, "FR")).toEqual([]);
+  expect(pickProviders(undefined, "US")).toEqual([]);
+});
