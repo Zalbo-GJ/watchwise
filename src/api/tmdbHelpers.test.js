@@ -16,3 +16,17 @@ test("pickTrailer prefers official trailer", () => {
   expect(pickTrailer({ results: [] })).toBeNull();
   expect(pickTrailer(undefined)).toBeNull();
 });
+
+test("pickTrailer falls back to any trailer, then teaser", () => {
+  expect(
+    pickTrailer({
+      results: [
+        { site: "YouTube", type: "Teaser", key: "t" },
+        { site: "YouTube", type: "Trailer", official: false, key: "a" },
+      ],
+    })
+  ).toBe("a");
+  expect(
+    pickTrailer({ results: [{ site: "YouTube", type: "Teaser", key: "t" }] })
+  ).toBe("t");
+});
