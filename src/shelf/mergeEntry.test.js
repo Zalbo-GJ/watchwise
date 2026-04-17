@@ -61,3 +61,8 @@ describe("pickFurther", () => {
     expect(pickFurther(remote, local)).toBeNull();
   });
 });
+
+test("pickFurther unions rewatches when the guest copy wins", () => {
+  const r = pickFurther(mk({ status: "watching", rewatches: ["b", "a"] }), mk({ status: "watched", rewatches: ["c", "a"] }));
+  expect(r.rewatches).toEqual(["a", "b", "c"]);
+});
