@@ -142,3 +142,15 @@ test("signing in moves the guest shelf into the account, then clears it", async 
   expect(store.dismiss).toHaveBeenCalledWith("A", "tv", 9);
   expect(guest.hasGuestData()).toBe(false);
 });
+
+test("rate on an off-shelf title saves it as watched", async () => {
+  render(ui());
+  await act(async () => {
+    await shelf.rate(movie, 4);
+  });
+  expect(store.saveEntry).toHaveBeenCalledWith(
+    "A",
+    expect.objectContaining({ tmdbId: 5, rating: 4, status: "watched" }),
+  );
+  expect(saved().watchedAt).toBeInstanceOf(Date);
+});
