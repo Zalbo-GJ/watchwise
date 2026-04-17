@@ -189,3 +189,12 @@ test("advanceEpisode saves progress and watching/watched status", async () => {
   expect(saved().progress).toEqual({ season: 1, episode: 2 });
   expect(saved().status).toBe("watched");
 });
+
+test("a missing title defaults to empty string", async () => {
+  render(ui());
+  await act(async () => {
+    await shelf.setStatus({ mediaType: "movie", id: 7 }, "want");
+  });
+  expect(saved().title).toBe("");
+  expect(saved().posterPath).toBeNull();
+});
