@@ -42,3 +42,15 @@ test("tmdbGet caches identical requests", async () => {
   expect(second).toEqual({ a: 1 });
   expect(global.fetch).toHaveBeenCalledTimes(1);
 });
+
+test("tmdbGet retries once on 429", async () => {
+  jest.useFakeTimers();
+  global.fetch
+    .mockResolvedValueOnce({ ok: false, status: 429, json: async () => ({}) })
+    .mockResolvedValueOnce(okResponse({ done: true }));
+  const promise = tmdbGet("/trending/all/day");
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+  jest.advanceTimersByTime(1000);
+  await expect(promise).resolves.toEqual({ done: true });
+  expect(global.fetch).toHaveBeenCalledTimes(2);
+});
