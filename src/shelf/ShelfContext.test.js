@@ -110,3 +110,18 @@ test("switching A to B clears A's entries before B's snapshot", () => {
   expect(shelf.entries.size).toBe(0);
   expect(shelf.ready).toBe(false);
 });
+
+test("signed-out mutators save to the guest shelf in localStorage", async () => {
+  useAuth.mockReturnValue({ user: null });
+  render(ui());
+  expect(shelf.ready).toBe(true);
+  expect(shelf.guest).toBe(true);
+  await act(() => shelf.setStatus(movie, "want"));
+  expect(shelf.entries.get("movie_5").status).toBe("want");
+  await act(() => shelf.rate(tv, 4));
+  expect(shelf.entries.get("tv_9")).toMatchObject({ status: "watched", rating: 4 });
+  expect(shelf.entries.get("tv_9").watchedAt).toBeInstanceOf(Date);
+  const stored = JSON.parse(window.localStorage.getItem(guest.STORAGE_KEY));
+  expect(Object.keys(stored.titles).sort()).toEqual(["movie_5", "tv_9"]);
+  expect(store.saveEntry).not.toHaveBeenCalled();
+});
