@@ -63,3 +63,15 @@ test("falls back to redirect when popup is blocked", async () => {
   });
   expect(signInWithRedirect).toHaveBeenCalledTimes(1);
 });
+
+test("rethrows other sign-in errors", async () => {
+  const err = { code: "auth/popup-closed-by-user" };
+  signInWithPopup.mockRejectedValue(err);
+  render(
+    <AuthProvider>
+      <Probe />
+    </AuthProvider>,
+  );
+  await expect(ctx.signIn()).rejects.toBe(err);
+  expect(signInWithRedirect).not.toHaveBeenCalled();
+});
