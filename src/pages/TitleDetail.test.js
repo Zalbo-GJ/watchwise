@@ -61,3 +61,9 @@ test("TitleDetail shows not-streaming line for empty region", async () => {
   renderAt("FR");
   expect(await screen.findByText("Not streaming in FR")).toBeInTheDocument();
 });
+
+test("TitleDetail shows error when fetch fails", async () => {
+  getDetails.mockRejectedValue(new Error("boom"));
+  renderAt();
+  expect(await screen.findByText(/could not load/i)).toBeInTheDocument();
+});
