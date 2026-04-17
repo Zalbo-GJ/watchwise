@@ -88,3 +88,78 @@ const toStored = (entry) => ({
     rewatches: entry.rewatches ?? [],
     updatedAt: new Date().toISOString(),
 });
+const keyOf = (e) => titleKey({ mediaType: e.mediaType, id: e.tmdbId });
+
+export function saveEntry(entry) {
+  validateEntry(entry);
+  const d = load();
+  persist({ ...d, titles: { ...d.titles, [keyOf(entry)]: toStored(entry) } });
+  return Promise.resolve();
+}
+
+export function saveEntries(entries) {
+  entries.forEach(validateEntry);
+  const d = load();
+  const titles = { ...d.titles };
+  entries.forEach((e) => {
+    titles[keyOf(e)] = toStored(e);
+  });
+  persist({ ...d, titles });
+  return Promise.resolve();
+}
+
+export function removeEntry(mediaType, id) {
+  const d = load();
+  const titles = { ...d.titles };
+  delete titles[titleKey({ mediaType, id })];
+  persist({ ...d, titles });
+  return Promise.resolve();
+}
+
+export function dismiss(mediaType, id) {
+  const d = load();
+  const key = titleKey({ mediaType, id });
+  if (!d.dismissed.includes(key)) persist({ ...d, dismissed: [...d.dismissed, key] });
+  return Promise.resolve();
+}
+
+export function saveProfile(partial) {
+  const d = load();
+  persist({ ...d, profile: { ...readProfile(), ...partial } });
+  return Promise.resolve();
+}
+
+// Guest lists are private to this browser; sharing one needs an account.
+export function createList({ name, description = "", items = [] }) {
+  const d = load();
+  const id = `local-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const list = { id, ownerUid: null, ownerName: "", name, description, public: false, items, updatedAt: new Date().toISOString() };
+  persist({ ...d, lists: { ...(d.lists || {}), [id]: list } });
+  return Promise.resolve(id);
+}
+
+export function updateList(id, partial) {
+  const d = load();
+  const cur = (d.lists || {})[id];
+  if (!cur) return Promise.reject(new Error("list-not-found"));
+  persist({ ...d, lists: { ...d.lists, [id]: { ...cur, ...partial, updatedAt: new Date().toISOString() } } });
+  return Promise.resolve();
+}
+
+export function deleteList(id) {
+  const d = load();
+  const lists = { ...(d.lists || {}) };
+  delete lists[id];
+  persist({ ...d, lists });
+  return Promise.resolve();
+}
+
+export function clear() {
+  persist(blank());
+}
+
+// test helper
+export function _reset() {
+  memory = null;
+  listeners.clear();
+}
