@@ -98,3 +98,15 @@ test("unsubscribes on user change and on unmount", () => {
   unmount();
   second.forEach((u) => expect(u).toHaveBeenCalledTimes(1));
 });
+
+test("switching A to B clears A's entries before B's snapshot", () => {
+  const { rerender } = render(ui());
+  act(() => {
+    shelfCbs[0].cb(new Map([["movie_5", { status: "want" }]]));
+  });
+  expect(shelf.entries.size).toBe(1);
+  useAuth.mockReturnValue({ user: { uid: "B" } });
+  rerender(ui());
+  expect(shelf.entries.size).toBe(0);
+  expect(shelf.ready).toBe(false);
+});
