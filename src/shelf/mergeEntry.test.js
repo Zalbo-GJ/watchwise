@@ -53,4 +53,11 @@ describe("pickFurther", () => {
     const local = mk({ status: "watching" });
     expect(pickFurther(remote, local)).toEqual(local);
   });
+
+  it("keeps remote progress when local has none at equal status", () => {
+    const remote = mk({ status: "watching", progress: { season: 1, episode: 2 } });
+    const local = mk({ status: "watching", rating: 5 });
+    // equal status, local progress null => remote is further; account copy stays
+    expect(pickFurther(remote, local)).toBeNull();
+  });
 });
