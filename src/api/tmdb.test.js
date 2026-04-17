@@ -61,3 +61,12 @@ test("tmdbGet throws TmdbError on 500", async () => {
   await expect(promise).rejects.toMatchObject({ status: 500 });
   await expect(promise).rejects.toBeInstanceOf(TmdbError);
 });
+
+test("searchMulti drops people", async () => {
+  global.fetch.mockResolvedValue(
+    okResponse({ results: [{ media_type: "person" }, { media_type: "movie", id: 2, title: "X" }] })
+  );
+  const res = await searchMulti("x");
+  expect(res).toHaveLength(1);
+  expect(res[0]).toMatchObject({ id: 2, title: "X", mediaType: "movie" });
+});
