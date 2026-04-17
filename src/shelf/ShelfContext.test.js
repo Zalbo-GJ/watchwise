@@ -163,3 +163,29 @@ test("setStatus watched sets watchedAt when null", async () => {
   expect(saved().status).toBe("watched");
   expect(saved().watchedAt).toBeInstanceOf(Date);
 });
+
+test("advanceEpisode saves progress and watching/watched status", async () => {
+  const details = (status) => ({
+    seasons: [{ season_number: 1, episode_count: 2 }],
+    status,
+    last_episode_to_air: { season_number: 1, episode_number: 2 },
+  });
+  render(ui());
+  await act(async () => {
+    await shelf.advanceEpisode(tv, details("Returning Series"));
+  });
+  expect(saved().progress).toEqual({ season: 1, episode: 1 });
+  expect(saved().status).toBe("watching");
+
+  act(() => {
+    shelfCbs[0].cb(
+      new Map([["tv_9", { ...saved(), progress: { season: 1, episode: 1 } }]]),
+    );
+  });
+  store.saveEntry.mockClear();
+  await act(async () => {
+    await shelf.advanceEpisode(tv, details("Ended"));
+  });
+  expect(saved().progress).toEqual({ season: 1, episode: 2 });
+  expect(saved().status).toBe("watched");
+});
