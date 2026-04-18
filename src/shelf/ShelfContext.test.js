@@ -313,3 +313,9 @@ test("setSharing on publishes watched titles only; off removes the copy", async 
   await act(() => shelf.setSharing(false));
   expect(social.removeProfile).toHaveBeenCalledWith("A");
 });
+
+test("removeTitle deletes from the account shelf when signed in", async () => {
+  render(ui());
+  await act(() => shelf.removeTitle({ mediaType: "tv", id: 7 }));
+  expect(store.removeEntry).toHaveBeenCalledWith("A", "tv", 7);
+});
