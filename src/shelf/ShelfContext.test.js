@@ -319,3 +319,13 @@ test("removeTitle deletes from the account shelf when signed in", async () => {
   await act(() => shelf.removeTitle({ mediaType: "tv", id: 7 }));
   expect(store.removeEntry).toHaveBeenCalledWith("A", "tv", 7);
 });
+
+test("removeTitle deletes from the guest shelf when signed out", async () => {
+  useAuth.mockReturnValue({ user: null });
+  render(ui());
+  await act(() => shelf.setStatus(tv, "want"));
+  expect(guest.readEntries().has("tv_9")).toBe(true);
+  await act(() => shelf.removeTitle({ mediaType: "tv", id: 9 }));
+  expect(guest.readEntries().has("tv_9")).toBe(false);
+  expect(store.removeEntry).not.toHaveBeenCalled();
+});
