@@ -337,3 +337,12 @@ test("restoreEntry validates and writes the entry verbatim", async () => {
   expect(store.validateEntry).toHaveBeenCalledWith(entry);
   expect(store.saveEntry).toHaveBeenCalledWith("A", entry);
 });
+
+test("restoreEntry rejects an invalid entry without saving", async () => {
+  render(ui());
+  store.validateEntry.mockImplementation(() => {
+    throw new Error("bad");
+  });
+  await expect(shelf.restoreEntry({})).rejects.toThrow("bad");
+  expect(store.saveEntry).not.toHaveBeenCalled();
+});
