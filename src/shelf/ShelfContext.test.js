@@ -329,3 +329,11 @@ test("removeTitle deletes from the guest shelf when signed out", async () => {
   expect(guest.readEntries().has("tv_9")).toBe(false);
   expect(store.removeEntry).not.toHaveBeenCalled();
 });
+
+test("restoreEntry validates and writes the entry verbatim", async () => {
+  render(ui());
+  const entry = { mediaType: "tv", tmdbId: 7, title: "S", posterPath: null, status: "watching", rating: null, watchedAt: null, progress: { season: 1, episode: 2 } };
+  await act(() => shelf.restoreEntry(entry));
+  expect(store.validateEntry).toHaveBeenCalledWith(entry);
+  expect(store.saveEntry).toHaveBeenCalledWith("A", entry);
+});
