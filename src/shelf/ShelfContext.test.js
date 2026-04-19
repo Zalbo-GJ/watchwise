@@ -346,3 +346,12 @@ test("restoreEntry rejects an invalid entry without saving", async () => {
   await expect(shelf.restoreEntry({})).rejects.toThrow("bad");
   expect(store.saveEntry).not.toHaveBeenCalled();
 });
+
+test("restoreEntry turns a string watchedAt into a Date (guest store)", async () => {
+  useAuth.mockReturnValue({ user: null });
+  render(ui());
+  const entry = { mediaType: "movie", tmdbId: 5, title: "F", posterPath: null, status: "watched", rating: null, watchedAt: "2026-11-20T10:00:00.000Z", progress: null };
+  await act(() => shelf.restoreEntry(entry));
+  const saved = guest.readEntries().get("movie_5");
+  expect(new Date(saved.watchedAt).toISOString()).toBe("2026-11-20T10:00:00.000Z");
+});
