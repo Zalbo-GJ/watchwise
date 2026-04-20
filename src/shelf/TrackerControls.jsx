@@ -87,4 +87,73 @@ export function EpisodePicker({ progress, details, onPick, onNext }) {
   );
 }
 
+function TrackerControls({ title, details }) {
+  const { entries, setStatus, rate, setWatchedAt, advanceEpisode, setEpisode } = useShelf();
+  const { guard, note } = useGuard();
+  const entry = entries.get(titleKey(title));
+  const status = entry && entry.status;
+  const rating = (entry && entry.rating) || 0;
+  const progress = entry && entry.progress;
+
+  return (
+    <div className="tracker">
+      <div className="tracker-row" role="group" aria-label="Status">
+        {STATUSES.map(([value, label]) => (
+          <button
+            type="button"
+            key={value}
+            className={`tracker-btn${status === value ? " on" : ""}`}
+            aria-pressed={status === value}
+            onClick={() => guard(() => setStatus(title, value))}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="tracker-row" role="group" aria-label="Rating">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            type="button"
+            key={n}
+            className={`tracker-star${n <= rating ? " on" : ""}`}
+            aria-label={`${n} star${n > 1 ? "s" : ""}`}
+            aria-pressed={n === rating}
+            onClick={() => guard(() => rate(title, n))}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+      {status === "watched" && entry.rewatches && entry.rewatches.length > 0 && (
+        <p className="tracker-rewatch">
+          Watched {entry.rewatches.length + 1}× · last on{" "}
+          {new Date(entry.rewatches[entry.rewatches.length - 1]).toLocaleDateString()}
+        </p>
+      )}
+      {status === "watched" && (
+        <label className="tracker-date">
+          Watched on
+          <input
+            type="date"
+            value={toDateInput(entry.watchedAt)}
+            onChange={(e) =>
+              e.target.value &&
+              guard(() => setWatchedAt(title, fromDateInput(e.target.value)))
+            }
+          />
+        </label>
+      )}
+      {title.mediaType === "tv" && (
+        <EpisodePicker
+          progress={progress}
+          details={details}
+          onPick={(target) => guard(() => setEpisode(title, details, target))}
+          onNext={() => guard(() => advanceEpisode(title, details))}
+        />
+      )}
+      {note && <p className="tracker-note">{note}</p>}
+    </div>
+  );
+}
+
 export default TrackerControls;
