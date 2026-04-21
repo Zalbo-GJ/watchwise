@@ -23,3 +23,9 @@ test("rolls over to next season skipping specials", () => {
     nextEpisode({ season: 1, episode: 2 }, details("Returning Series")),
   ).toEqual({ progress: { season: 2, episode: 1 }, finished: false });
 });
+
+test("does not pass last aired episode on ongoing show", () => {
+  expect(
+    nextEpisode({ season: 2, episode: 3 }, details("Returning Series")),
+  ).toEqual({ progress: { season: 2, episode: 3 }, finished: false });
+});
