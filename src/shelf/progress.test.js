@@ -84,4 +84,7 @@ describe("unwatchedCount", () => {
   test("counts across seasons up to the last aired episode", () => {
     expect(unwatchedCount({ season: 1, episode: 6 }, details)).toBe(6);
   });
+  test("is zero when caught up", () => {
+    expect(unwatchedCount({ season: 2, episode: 4 }, details)).toBe(0);
+  });
 });
