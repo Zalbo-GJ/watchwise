@@ -29,3 +29,10 @@ test("does not pass last aired episode on ongoing show", () => {
     nextEpisode({ season: 2, episode: 3 }, details("Returning Series")),
   ).toEqual({ progress: { season: 2, episode: 3 }, finished: false });
 });
+
+test("finished only when ended", () => {
+  expect(nextEpisode({ season: 2, episode: 3 }, details("Ended"))).toEqual({
+    progress: { season: 2, episode: 3 },
+    finished: true,
+  });
+});
