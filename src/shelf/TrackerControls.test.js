@@ -53,3 +53,15 @@ test("Next episode calls advanceEpisode with details", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Next episode" }));
   expect(shelf.advanceEpisode).toHaveBeenCalledWith(title, details);
 });
+
+test("watched shows date input and saves local-midnight date", async () => {
+  shelf.entries = new Map([
+    ["tv_7", { status: "watched", rating: 4, watchedAt: new Date(2024, 0, 5), progress: null }],
+  ]);
+  const { container } = render(<TrackerControls title={title} details={details} />);
+  const input = container.querySelector('input[type="date"]');
+  expect(input.value).toBe("2024-01-05");
+  await userEvent.clear(input);
+  await userEvent.type(input, "2024-02-10");
+  expect(shelf.setWatchedAt).toHaveBeenLastCalledWith(title, new Date(2024, 1, 10));
+});
