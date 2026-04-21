@@ -17,3 +17,9 @@ test("starts at S1E1", () => {
     finished: false,
   });
 });
+
+test("rolls over to next season skipping specials", () => {
+  expect(
+    nextEpisode({ season: 1, episode: 2 }, details("Returning Series")),
+  ).toEqual({ progress: { season: 2, episode: 1 }, finished: false });
+});
