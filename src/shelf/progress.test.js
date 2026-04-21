@@ -129,4 +129,10 @@ describe("season and episode picking", () => {
     ],
     last_episode_to_air: { season_number: 2, episode_number: 4 },
   };
+
+  test("only aired seasons and episodes are offered", () => {
+    expect(airedSeasons(show).map((s) => [s.season, s.episodes])).toEqual([[1, 8], [2, 4]]);
+    expect(airedInSeason(show, 3)).toBe(0);
+    expect(airedInSeason(show, 99)).toBe(0);
+  });
 });
