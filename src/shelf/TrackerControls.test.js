@@ -110,3 +110,12 @@ test("two episode pickers use distinct control ids", () => {
   expect(seasons).toHaveLength(2);
   expect(seasons[0]).not.toBe(seasons[1]);
 });
+
+test("shows rewatch count and last date", () => {
+  shelf.entries = new Map([
+    ["tv_7", { status: "watched", progress: null, rating: null, watchedAt: new Date(2026, 0, 1), rewatches: [new Date(2026, 10, 20, 12).toISOString()] }],
+  ]);
+  render(<TrackerControls title={title} details={details} />);
+  expect(screen.getByText(/Watched 2×/)).toBeInTheDocument();
+  expect(screen.getByText(/last on/)).toHaveTextContent(new Date(2026, 10, 20, 12).toLocaleDateString());
+});
