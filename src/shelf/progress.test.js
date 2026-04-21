@@ -109,4 +109,24 @@ describe("episodeAlert", () => {
     expect(a).toMatchObject({ behind: 2, isNew: true });
     expect(a.nextAir).toMatchObject({ season: 1, episode: 6 });
   });
+  test("is not new when you updated after the latest episode aired", () => {
+    const a = episodeAlert(
+      { progress: { season: 1, episode: 3 }, updatedAt: new Date("2026-11-12") },
+      details,
+    );
+    expect(a).toMatchObject({ behind: 2, isNew: false });
+  });
+});
+
+describe("season and episode picking", () => {
+  const show = {
+    status: "Returning Series",
+    seasons: [
+      { season_number: 0, episode_count: 3 },
+      { season_number: 1, episode_count: 8 },
+      { season_number: 2, episode_count: 10 },
+      { season_number: 3, episode_count: 6 },
+    ],
+    last_episode_to_air: { season_number: 2, episode_number: 4 },
+  };
 });
