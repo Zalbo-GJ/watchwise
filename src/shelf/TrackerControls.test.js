@@ -90,3 +90,10 @@ test("picking a season then an episode saves where you're up to", async () => {
   await userEvent.selectOptions(ep, "3");
   expect(shelf.setEpisode).toHaveBeenCalledWith(title, show, { season: 2, episode: 3 });
 });
+
+test("the picker shows the saved season and episode", () => {
+  shelf.entries = new Map([["tv_7", { status: "watching", progress: { season: 1, episode: 5 } }]]);
+  render(<TrackerControls title={title} details={show} />);
+  expect(screen.getByLabelText("Season")).toHaveValue("1");
+  expect(screen.getByLabelText("Episode")).toHaveValue("5");
+});
