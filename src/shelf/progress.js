@@ -68,3 +68,48 @@ export function unwatchedCount(progress, details) {
   });
   return count;
 }
+
+const toDate = (v) => (v ? new Date(v) : null);
+
+// What to tell you about a show you're watching: how far behind you are,
+// whether an episode aired since you last touched it, and the next air date.
+export function episodeAlert(entry, details) {
+  const behind = unwatchedCount(entry.progress || null, details);
+  const lastAir = toDate(details && details.last_episode_to_air && details.last_episode_to_air.air_date);
+  const seen = entry.updatedAt ? new Date(entry.updatedAt) : null;
+  const isNew = behind > 0 && Boolean(lastAir && (!seen || lastAir > seen));
+  const next = details && details.next_episode_to_air;
+  return {
+    behind,
+    isNew,
+    nextAir: next && next.air_date
+      ? { date: toDate(next.air_date), season: next.season_number, episode: next.episode_number }
+      : null,
+  };
+}
+
+// Episodes of `season` that have aired so far. Without air data, the whole season.
+export function airedInSeason(details, season) {
+  const s = sortedSeasons(details).find((x) => x.season_number === season);
+  if (!s) return 0;
+  const last = lastAired(details);
+  if (!last) return s.episode_count || 0;
+  if (season < last.season) return s.episode_count || 0;
+  if (season === last.season) return last.episode;
+  return 0;
+}
+
+// Seasons with at least one aired episode, in order.
+export const airedSeasons = (details) =>
+  sortedSeasons(details)
+    .map((s) => ({ season: s.season_number, name: s.name, episodes: airedInSeason(details, s.season_number) }))
+    .filter((s) => s.episodes > 0);
+
+// Jump straight to an episode you've watched up to. Finished when it's the
+// final episode of a show that has ended.
+export function jumpTo(target, details) {
+  const last = lastAired(details);
+  const ended = !!details && (details.status === "Ended" || details.status === "Canceled");
+  const finished = ended && !!last && target.season === last.season && target.episode === last.episode;
+  return { progress: { season: target.season, episode: target.episode }, finished };
+}
