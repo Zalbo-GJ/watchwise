@@ -81,3 +81,12 @@ const show = {
   ],
   last_episode_to_air: { season_number: 2, episode_number: 4 },
 };
+
+test("picking a season then an episode saves where you're up to", async () => {
+  render(<TrackerControls title={title} details={show} />);
+  await userEvent.selectOptions(screen.getByLabelText("Season"), "2");
+  const ep = screen.getByLabelText("Episode");
+  expect(screen.getAllByRole("option", { name: /^Episode \d/ })).toHaveLength(4);
+  await userEvent.selectOptions(ep, "3");
+  expect(shelf.setEpisode).toHaveBeenCalledWith(title, show, { season: 2, episode: 3 });
+});
