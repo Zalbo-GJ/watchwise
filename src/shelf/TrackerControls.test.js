@@ -33,3 +33,13 @@ test("signed-out tracker click saves to the guest shelf", async () => {
   expect(shelf.setStatus).toHaveBeenCalledWith(title, "watched");
   expect(signIn).not.toHaveBeenCalled();
 });
+
+test("a signin-required rejection opens sign-in; unset Firebase shows a note", async () => {
+  shelf.setStatus.mockRejectedValue(new Error("signin-required"));
+  signIn.mockRejectedValue(new Error("firebase-not-configured"));
+  useAuth.mockReturnValue({ user: null, signIn });
+  render(<TrackerControls title={title} details={details} />);
+  await userEvent.click(screen.getByRole("button", { name: "Want" }));
+  expect(await screen.findByText("Sign-in isn't set up yet")).toBeInTheDocument();
+  expect(signIn).toHaveBeenCalledTimes(1);
+});
