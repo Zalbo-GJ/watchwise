@@ -90,4 +90,15 @@ describe("unwatchedCount", () => {
   test("counts every aired episode with no progress", () => {
     expect(unwatchedCount(null, details)).toBe(12);
   });
+  test("is zero without air data", () => {
+    expect(unwatchedCount(null, { seasons: [] })).toBe(0);
+  });
+});
+
+describe("episodeAlert", () => {
+  const details = {
+    seasons: [{ season_number: 1, episode_count: 10 }],
+    last_episode_to_air: { season_number: 1, episode_number: 5, air_date: "2026-11-10" },
+    next_episode_to_air: { season_number: 1, episode_number: 6, air_date: "2026-11-24" },
+  };
 });
