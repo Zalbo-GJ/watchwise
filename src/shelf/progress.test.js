@@ -87,4 +87,7 @@ describe("unwatchedCount", () => {
   test("is zero when caught up", () => {
     expect(unwatchedCount({ season: 2, episode: 4 }, details)).toBe(0);
   });
+  test("counts every aired episode with no progress", () => {
+    expect(unwatchedCount(null, details)).toBe(12);
+  });
 });
