@@ -47,3 +47,38 @@ test("missing seasons or last aired episode never throws", () => {
     finished: false,
   });
 });
+
+test("hasNewSeason", () => {
+  expect(
+    hasNewSeason(
+      { season: 2, episode: 8 },
+      { last_episode_to_air: { season_number: 3, episode_number: 1 } },
+    ),
+  ).toBe(true);
+  expect(
+    hasNewSeason(
+      { season: 2, episode: 8 },
+      {
+        last_episode_to_air: { season_number: 2, episode_number: 8 },
+        next_episode_to_air: { season_number: 3, episode_number: 1 },
+      },
+    ),
+  ).toBe(true);
+  expect(
+    hasNewSeason(
+      { season: 2, episode: 8 },
+      { last_episode_to_air: { season_number: 2, episode_number: 8 } },
+    ),
+  ).toBe(false);
+});
+
+describe("unwatchedCount", () => {
+  const details = {
+    seasons: [
+      { season_number: 0, episode_count: 3 },
+      { season_number: 1, episode_count: 8 },
+      { season_number: 2, episode_count: 10 },
+    ],
+    last_episode_to_air: { season_number: 2, episode_number: 4 },
+  };
+});
