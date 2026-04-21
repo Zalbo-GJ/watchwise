@@ -36,3 +36,14 @@ test("finished only when ended", () => {
     finished: true,
   });
 });
+
+test("missing seasons or last aired episode never throws", () => {
+  expect(nextEpisode(null, {})).toEqual({
+    progress: { season: 1, episode: 1 },
+    finished: false,
+  });
+  expect(nextEpisode({ season: 1, episode: 4 }, { seasons: [] })).toEqual({
+    progress: { season: 1, episode: 4 },
+    finished: false,
+  });
+});
