@@ -101,4 +101,12 @@ describe("episodeAlert", () => {
     last_episode_to_air: { season_number: 1, episode_number: 5, air_date: "2026-11-10" },
     next_episode_to_air: { season_number: 1, episode_number: 6, air_date: "2026-11-24" },
   };
+  test("flags episodes that aired after your last update", () => {
+    const a = episodeAlert(
+      { progress: { season: 1, episode: 3 }, updatedAt: new Date("2026-11-01") },
+      details,
+    );
+    expect(a).toMatchObject({ behind: 2, isNew: true });
+    expect(a.nextAir).toMatchObject({ season: 1, episode: 6 });
+  });
 });
