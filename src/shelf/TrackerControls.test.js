@@ -43,3 +43,13 @@ test("a signin-required rejection opens sign-in; unset Firebase shows a note", a
   expect(await screen.findByText("Sign-in isn't set up yet")).toBeInTheDocument();
   expect(signIn).toHaveBeenCalledTimes(1);
 });
+
+test("Next episode calls advanceEpisode with details", async () => {
+  shelf.entries = new Map([
+    ["tv_7", { status: "watching", progress: { season: 2, episode: 5 }, rating: null, watchedAt: null }],
+  ]);
+  render(<TrackerControls title={title} details={details} />);
+  expect(screen.getByText("S2 · E5")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Next episode" }));
+  expect(shelf.advanceEpisode).toHaveBeenCalledWith(title, details);
+});
