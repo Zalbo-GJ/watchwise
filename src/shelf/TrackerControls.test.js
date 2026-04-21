@@ -97,3 +97,16 @@ test("the picker shows the saved season and episode", () => {
   expect(screen.getByLabelText("Season")).toHaveValue("1");
   expect(screen.getByLabelText("Episode")).toHaveValue("5");
 });
+
+test("two episode pickers use distinct control ids", () => {
+  const d = { status: "Returning Series", seasons: [{ season_number: 1, episode_count: 3 }], last_episode_to_air: { season_number: 1, episode_number: 3 } };
+  render(
+    <>
+      <EpisodePicker progress={null} details={d} onPick={() => {}} />
+      <EpisodePicker progress={null} details={d} onPick={() => {}} />
+    </>,
+  );
+  const seasons = screen.getAllByLabelText("Season");
+  expect(seasons).toHaveLength(2);
+  expect(seasons[0]).not.toBe(seasons[1]);
+});
