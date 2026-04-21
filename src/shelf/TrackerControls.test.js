@@ -65,3 +65,19 @@ test("watched shows date input and saves local-midnight date", async () => {
   await userEvent.type(input, "2024-02-10");
   expect(shelf.setWatchedAt).toHaveBeenLastCalledWith(title, new Date(2024, 1, 10));
 });
+
+test("clicking a star rates the title", async () => {
+  render(<TrackerControls title={title} details={details} />);
+  await userEvent.click(screen.getByRole("button", { name: "4 stars" }));
+  expect(shelf.rate).toHaveBeenCalledWith(title, 4);
+});
+
+const show = {
+  id: 7,
+  status: "Returning Series",
+  seasons: [
+    { season_number: 1, episode_count: 8 },
+    { season_number: 2, episode_count: 10 },
+  ],
+  last_episode_to_air: { season_number: 2, episode_number: 4 },
+};
