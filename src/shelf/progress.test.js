@@ -140,4 +140,11 @@ describe("season and episode picking", () => {
     const { last_episode_to_air, ...noAir } = show;
     expect(airedInSeason(noAir, 3)).toBe(6);
   });
+
+  test("jumping to an episode finishes only an ended show's last episode", () => {
+    expect(jumpTo({ season: 2, episode: 4 }, show)).toEqual({ progress: { season: 2, episode: 4 }, finished: false });
+    const ended = { ...show, status: "Ended" };
+    expect(jumpTo({ season: 2, episode: 4 }, ended).finished).toBe(true);
+    expect(jumpTo({ season: 1, episode: 8 }, ended).finished).toBe(false);
+  });
 });
