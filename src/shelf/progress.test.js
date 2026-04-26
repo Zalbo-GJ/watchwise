@@ -135,4 +135,9 @@ describe("season and episode picking", () => {
     expect(airedInSeason(show, 3)).toBe(0);
     expect(airedInSeason(show, 99)).toBe(0);
   });
+
+  test("without air data the whole season counts", () => {
+    const { last_episode_to_air, ...noAir } = show;
+    expect(airedInSeason(noAir, 3)).toBe(6);
+  });
 });
