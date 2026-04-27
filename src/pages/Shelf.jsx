@@ -108,4 +108,77 @@ function ShelfCard({ entry, details, alert }) {
   );
 }
 
+function Shelf() {
+  const { loading } = useAuth();
+  const { entries, ready } = useShelf();
+  const [tab, setTab] = useState("watching");
+  const { details, alerts } = useEpisodeAlerts();
+
+  const all = [...entries.values()];
+
+  if (loading) return <div className="shelf-page"><p className="shelf-status">Loading...</p></div>;
+  if (!ready) return <div className="shelf-page"><p className="shelf-status">Loading your shelf...</p></div>;
+
+  const list = all
+    .filter((e) => e.status === tab)
+    .sort(
+      tab === "watched"
+        ? (a, b) => time(b.watchedAt) - time(a.watchedAt)
+        : (a, b) => time(b.updatedAt) - time(a.updatedAt),
+    );
+
+  return (
+    <div className="shelf-page">
+      <div className="stats-head">
+        <h1 className="shelf-title">My shelf</h1>
+        <div className="shelf-head-links">
+          <Link to="/lists" className="see-all">Lists</Link>
+          <Link to="/together" className="see-all">Watch together</Link>
+          <Link to="/stats" className="see-all">Your stats</Link>
+        </div>
+      </div>
+      <GuestBanner />
+      <ExtensionInbox />
+      <div className="shelf-tabs" role="tablist">
+        {TABS.map(([value, label]) => (
+          <button
+            type="button"
+            role="tab"
+            key={value}
+            aria-selected={tab === value}
+            className={`shelf-tab${tab === value ? " on" : ""}`}
+            onClick={() => setTab(value)}
+          >
+            {label} ({all.filter((e) => e.status === value).length})
+          </button>
+        ))}
+      </div>
+      {list.length === 0 ? (
+        <div className="shelf-empty">
+          <p>Nothing here yet.</p>
+          <Link to="/recommend" className="shelf-link">
+            Find something with Pick for me
+          </Link>
+          {all.length === 0 && (
+            <p>
+              or <Link to="/import" className="shelf-link">import from Letterboxd or IMDb</Link>
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="shelf-grid">
+          {list.map((e) => (
+            <ShelfCard
+              key={`${e.mediaType}_${e.tmdbId}`}
+              entry={e}
+              details={e.mediaType === "tv" ? details.get(e.tmdbId) : undefined}
+              alert={e.mediaType === "tv" ? alerts.get(e.tmdbId) : undefined}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default Shelf;
