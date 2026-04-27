@@ -41,3 +41,7 @@ test("Letterboxd: watchlist by file name, ratings rounded to whole stars", () =>
   expect(readExport("watchlist.csv", LB_WATCHLIST).candidates[0]).toMatchObject({ status: "want", name: "Past Lives" });
   expect(readExport("ratings.csv", LB_RATINGS).candidates[0]).toMatchObject({ status: "watched", rating: 5 });
 });
+
+test("unknown files are reported, not read", () => {
+  expect(readExport("profile.csv", "Username,Email\nzz,z@z\n")).toMatchObject({ source: null, candidates: [] });
+});
