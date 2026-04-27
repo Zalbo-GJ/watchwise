@@ -83,3 +83,20 @@ test("toEntry fills poster and year from details; failed TV details means watchi
   expect(tv.status).toBe("watching");
   jest.restoreAllMocks();
 });
+
+test("toEntries limits concurrent detail fetches", async () => {
+  let live = 0;
+  let peak = 0;
+  jest.spyOn(tmdb, "getDetails").mockImplementation(async () => {
+    live += 1;
+    peak = Math.max(peak, live);
+    await new Promise((r) => setTimeout(r, 5));
+    live -= 1;
+    return { poster_path: "/x" };
+  });
+  const ms = Array.from({ length: 12 }, (_, i) => ({ title: { mediaType: "movie", id: i, title: "t", posterPath: null }, candidate: { status: "watched" } }));
+  const out = await toEntries(ms);
+  expect(out).toHaveLength(12);
+  expect(peak).toBeLessThanOrEqual(4);
+  jest.restoreAllMocks();
+});
