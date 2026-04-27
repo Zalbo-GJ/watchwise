@@ -36,3 +36,12 @@ test("the owner can remove a title", () => {
   fireEvent.click(screen.getByRole("button", { name: "Remove Alien" }));
   expect(updateList).toHaveBeenCalledWith("L1", { items: [] });
 });
+
+test("someone else's public list is read-only", async () => {
+  useShelf.mockReturnValue({ lists: [], ready: true, guest: true, updateList: jest.fn() });
+  getList.mockResolvedValue({ id: "X", ownerUid: "u1", ownerName: "Sam", name: "Sam's picks", description: "", public: true, items });
+  at("/list/X");
+  expect(await screen.findByRole("heading", { name: "Sam's picks" })).toBeInTheDocument();
+  expect(screen.getByText("Sam")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
+});
