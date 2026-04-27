@@ -81,3 +81,8 @@ test("colon without season stays a title", () => {
   const c = readExport("n.csv", NETFLIX).candidates.find((x) => x.name === "Star Wars: Andor");
   expect(c).toMatchObject({ mediaType: "movie", status: "watched" });
 });
+
+test("limited series is season 1", () => {
+  const c = readExport("n.csv", NETFLIX).candidates.find((x) => x.name === "The Queen's Gambit");
+  expect(c).toMatchObject({ mediaType: "tv", progress: { season: 1, episode: 1 } });
+});
