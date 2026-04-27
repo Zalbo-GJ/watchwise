@@ -93,3 +93,10 @@ test("netflix movie row", () => {
   expect(c.watchedAt.getFullYear()).toBe(2021);
   expect(c.watchedAt.getMonth()).toBe(10);
 });
+
+test("netflix dates: day-first when a part exceeds 12 in the first slot", () => {
+  const r = readExport("n.csv", 'Title,Date\n"A","25/10/2020"\n"B","01/02/2020"\n');
+  const b = r.candidates.find((c) => c.name === "B");
+  expect([b.watchedAt.getMonth(), b.watchedAt.getDate()]).toEqual([1, 1]);
+  expect(r.candidates.find((c) => c.name === "A").watchedAt.getMonth()).toBe(9);
+});
