@@ -76,3 +76,8 @@ test("netflix episode rows collapse per show", () => {
   expect(dark).toMatchObject({ mediaType: "tv", status: "watched", progress: { season: 2, episode: 1 } });
   expect(r.candidates.filter((c) => c.name === "Dark")).toHaveLength(1);
 });
+
+test("colon without season stays a title", () => {
+  const c = readExport("n.csv", NETFLIX).candidates.find((x) => x.name === "Star Wars: Andor");
+  expect(c).toMatchObject({ mediaType: "movie", status: "watched" });
+});
