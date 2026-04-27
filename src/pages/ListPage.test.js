@@ -1,0 +1,38 @@
+import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import ListPage from "./ListPage";
+import { useShelf } from "../shelf/ShelfContext";
+import { getList } from "../social/socialStore";
+import { useAuth } from "../auth/AuthContext";
+
+jest.mock("../firebase", () => ({ firebaseConfigured: true }));
+jest.mock("../shelf/ShelfContext", () => ({ useShelf: jest.fn() }));
+jest.mock("../shelf/useGuard", () => ({ useGuard: () => ({ guard: (fn) => fn(), askSignIn: jest.fn() }) }));
+jest.mock("../social/socialStore", () => ({ getList: jest.fn() }));
+jest.mock("../auth/AuthContext", () => ({ useAuth: jest.fn(() => ({ user: null })) }));
+
+const at = (path) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes><Route path="/list/:id" element={<ListPage />} /></Routes>
+    </MemoryRouter>,
+  );
+
+beforeEach(() => useAuth.mockReturnValue({ user: null }));
+
+const items = [{ mediaType: "movie", tmdbId: 1, title: "Alien", posterPath: null, year: "1979" }];
+
+test("the owner can remove a title", () => {
+  const updateList = jest.fn(() => Promise.resolve());
+  useShelf.mockReturnValue({
+    lists: [{ id: "L1", name: "Horror", description: "", public: false, items }],
+    ready: true,
+    guest: false,
+    updateList,
+    deleteList: jest.fn(),
+  });
+  at("/list/L1");
+  expect(screen.getByDisplayValue("Horror")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Remove Alien" }));
+  expect(updateList).toHaveBeenCalledWith("L1", { items: [] });
+});
