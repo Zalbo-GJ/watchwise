@@ -45,3 +45,26 @@ test("Letterboxd: watchlist by file name, ratings rounded to whole stars", () =>
 test("unknown files are reported, not read", () => {
   expect(readExport("profile.csv", "Username,Email\nzz,z@z\n")).toMatchObject({ source: null, candidates: [] });
 });
+
+test("mergeCandidates combines the same film from several files", () => {
+  const all = [
+    ...readExport("ratings.csv", LB_RATINGS).candidates,
+    ...readExport("diary.csv", LB_DIARY).candidates,
+    ...readExport("watchlist.csv", LB_WATCHLIST).candidates,
+  ];
+  const merged = mergeCandidates(all);
+  expect(merged).toHaveLength(2);
+  const parasite = merged.find((c) => c.name === "Parasite");
+  expect(parasite).toMatchObject({ status: "watched", rating: 5 });
+  expect(parasite.watchedAt.toISOString().slice(0, 10)).toBe("2024-02-03");
+});
+
+const NETFLIX =
+  "Title,Date\n" +
+  '"Dark: Season 1: Secrets","01/02/20"\n' +
+  '"Dark: Season 1: Lies","01/03/20"\n' +
+  '"Dark: Season 1: Past and Present","01/04/20"\n' +
+  '"Dark: Season 2: Secrets","06/05/20"\n' +
+  '"Star Wars: Andor","03/04/22"\n' +
+  '"The Queen\'s Gambit: Limited Series: Openings","10/25/20"\n' +
+  '"Inception","11/30/21"\n';
