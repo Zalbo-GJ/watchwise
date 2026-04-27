@@ -1,0 +1,22 @@
+import { readExport, mergeCandidates, detectSource } from "./sources";
+
+const IMDB =
+  "Const,Your Rating,Date Rated,Title,Original Title,URL,Title Type,IMDb Rating,Runtime (mins),Year,Genres,Num Votes,Release Date,Directors\n" +
+  "tt0133093,9,2024-05-01,The Matrix,The Matrix,,Movie,8.7,136,1999,Action,1,1999-03-31,Wachowski\n" +
+  "tt0903747,10,2023-01-02,Breaking Bad,Breaking Bad,,TV Series,9.5,49,2008,Drama,1,2008-01-20,\n" +
+  "tt0959621,8,2023-01-02,Pilot,Pilot,,TV Episode,9,58,2008,Drama,1,2008-01-20,\n";
+
+const IMDB_WATCHLIST =
+  "Position,Const,Created,Modified,Description,Title,Original Title,URL,Title Type,IMDb Rating,Runtime (mins),Year\n" +
+  "1,tt1375666,2024-01-01,2024-01-01,,Inception,Inception,,Movie,8.8,148,2010\n";
+
+const LB_RATINGS = "Date,Name,Year,Letterboxd URI,Rating\n2024-02-03,Parasite,2019,https://boxd.it/a,4.5\n";
+const LB_DIARY =
+  "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2024-02-03,Parasite,2019,https://boxd.it/a,4.5,,,2024-02-01\n";
+const LB_WATCHLIST = "Date,Name,Year,Letterboxd URI\n2024-03-01,Past Lives,2023,https://boxd.it/b\n";
+
+test("detects the export by its columns", () => {
+  expect(detectSource(["Const", "Title"])).toBe("imdb");
+  expect(detectSource(["Date", "Name", "Year", "Letterboxd URI"])).toBe("letterboxd");
+  expect(detectSource(["Username", "Email"])).toBeNull();
+});
