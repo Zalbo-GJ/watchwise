@@ -62,3 +62,15 @@ test("Watched tab sorted newest first", async () => {
   expect(heads).toEqual(["New", "Old"]);
   expect(screen.getByLabelText("5 of 5 stars")).toBeInTheDocument();
 });
+
+test("Shelf shows loading while not ready, and the guest note when signed out", () => {
+  useShelf.mockReturnValue({ ...base, entries: new Map(), ready: false });
+  const { unmount } = renderShelf();
+  expect(screen.getByText(/Loading your shelf/)).toBeInTheDocument();
+  unmount();
+  useAuth.mockReturnValue({ user: null, loading: false, signIn: jest.fn() });
+  useShelf.mockReturnValue({ ...base, entries: new Map(), ready: true, guest: true });
+  renderShelf();
+  expect(screen.getByText(/saved on this device/)).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "My shelf" })).toBeInTheDocument();
+});
