@@ -8,3 +8,9 @@ test("parses quotes, escaped quotes, commas and newlines inside fields", () => {
     ["Alien", ""],
   ]);
 });
+
+test("parseCsvObjects keys rows by header and skips blank lines", () => {
+  const { headers, rows } = parseCsvObjects("A,B\n1,2\n\n3\n");
+  expect(headers).toEqual(["A", "B"]);
+  expect(rows).toEqual([{ A: "1", B: "2" }, { A: "3", B: "" }]);
+});
