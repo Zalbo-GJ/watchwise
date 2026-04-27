@@ -33,3 +33,32 @@ test("matchAll matches IMDb ids and Letterboxd names, merges duplicates", async 
   expect(await toEntry(out.matched[0])).toMatchObject({ mediaType: "movie", tmdbId: 10, status: "watched", rating: 4, posterPath: "/a.jpg" });
   jest.restoreAllMocks();
 });
+
+test("trakt tmdb candidates skip search; tv progress decides watching/finished", async () => {
+  const find = jest.spyOn(tmdb, "findByImdb");
+  const sm = jest.spyOn(tmdb, "searchMovie");
+  const st = jest.spyOn(tmdb, "searchTv");
+  const gd = jest.spyOn(tmdb, "getDetails").mockResolvedValue({
+    status: "Ended",
+    last_episode_to_air: { season_number: 2, episode_number: 5 },
+  });
+  const cands = [
+    { source: "trakt", id: "m1", tmdbId: 348, name: "Alien", mediaType: "movie", status: "watched", rating: 4 },
+    { source: "trakt", id: "s1", tmdbId: 70, name: "Dark", mediaType: "tv", status: "watched", progress: { season: 2, episode: 5 } },
+    { source: "trakt", id: "s2", tmdbId: 71, name: "Other", mediaType: "tv", status: "watched", progress: { season: 1, episode: 2 } },
+  ];
+  const out = await matchAll(cands);
+  expect(find).not.toHaveBeenCalled();
+  expect(sm).not.toHaveBeenCalled();
+  expect(st).not.toHaveBeenCalled();
+  expect(out.matched).toHaveLength(3);
+  const entries = await Promise.all(out.matched.map(toEntry));
+  expect(entries[0]).toMatchObject({ tmdbId: 348, title: "Alien", progress: null });
+  expect(gd).toHaveBeenCalledWith("movie", 348);
+  expect(entries[1]).toMatchObject({ status: "watched", progress: { season: 2, episode: 5 } });
+  gd.mockResolvedValueOnce({ status: "Returning Series", last_episode_to_air: { season_number: 3, episode_number: 1 } });
+  const [e2] = await Promise.all([toEntry(out.matched[2])]);
+  expect(e2).toMatchObject({ status: "watching", progress: { season: 1, episode: 2 } });
+  expect(gd).toHaveBeenCalledTimes(4);
+  jest.restoreAllMocks();
+});
