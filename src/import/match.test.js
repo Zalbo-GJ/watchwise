@@ -69,3 +69,17 @@ test("netflix tv searches by name", async () => {
   expect(out.matched[0].title.id).toBe(70);
   jest.restoreAllMocks();
 });
+
+test("toEntry fills poster and year from details; failed TV details means watching", async () => {
+  const gd = jest.spyOn(tmdb, "getDetails");
+  gd.mockResolvedValueOnce({ poster_path: "/p.jpg", release_date: "1979-05-25" });
+  const m = await toEntry({ title: { mediaType: "movie", id: 1, title: "Alien", posterPath: null }, candidate: { status: "watched" } });
+  expect(m).toMatchObject({ posterPath: "/p.jpg", year: "1979" });
+  gd.mockRejectedValueOnce(new Error("x"));
+  const tv = await toEntry({
+    title: { mediaType: "tv", id: 2, title: "Dark", posterPath: "/d.jpg" },
+    candidate: { status: "watched", progress: { season: 1, episode: 1 } },
+  });
+  expect(tv.status).toBe("watching");
+  jest.restoreAllMocks();
+});
