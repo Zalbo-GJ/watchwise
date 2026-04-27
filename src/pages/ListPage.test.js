@@ -45,3 +45,10 @@ test("someone else's public list is read-only", async () => {
   expect(screen.getByText("Sam")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
 });
+
+test("a private or missing list says so", async () => {
+  useShelf.mockReturnValue({ lists: [], ready: true, guest: true, updateList: jest.fn() });
+  getList.mockResolvedValue(null);
+  at("/list/nope");
+  expect(await screen.findByText("List not found")).toBeInTheDocument();
+});
