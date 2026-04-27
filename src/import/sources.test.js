@@ -68,3 +68,11 @@ const NETFLIX =
   '"Star Wars: Andor","03/04/22"\n' +
   '"The Queen\'s Gambit: Limited Series: Openings","10/25/20"\n' +
   '"Inception","11/30/21"\n';
+
+test("netflix episode rows collapse per show", () => {
+  const r = readExport("NetflixViewingHistory.csv", NETFLIX);
+  expect(r.source).toBe("netflix");
+  const dark = r.candidates.find((c) => c.name === "Dark");
+  expect(dark).toMatchObject({ mediaType: "tv", status: "watched", progress: { season: 2, episode: 1 } });
+  expect(r.candidates.filter((c) => c.name === "Dark")).toHaveLength(1);
+});
