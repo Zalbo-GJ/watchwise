@@ -20,3 +20,14 @@ test("detects the export by its columns", () => {
   expect(detectSource(["Date", "Name", "Year", "Letterboxd URI"])).toBe("letterboxd");
   expect(detectSource(["Username", "Email"])).toBeNull();
 });
+
+test("IMDb ratings: halves the 10-point scale and skips episodes", () => {
+  const r = readExport("ratings.csv", IMDB);
+  expect(r.source).toBe("imdb");
+  expect(r.skipped).toBe(1);
+  expect(r.candidates.map((c) => [c.imdbId, c.mediaType, c.status, c.rating])).toEqual([
+    ["tt0133093", "movie", "watched", 5],
+    ["tt0903747", "tv", "watched", 5],
+  ]);
+  expect(r.candidates[0].watchedAt.getFullYear()).toBe(2024);
+});
