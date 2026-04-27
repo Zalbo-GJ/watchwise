@@ -67,3 +67,50 @@ export async function matchAll(candidates, onProgress = () => {}, isCancelled = 
   });
   return { matched: [...byKey.values()], unmatched };
 }
+
+// The shelf entry an import adds for a matched title. TMDB details are fetched
+// for TV titles with progress (the last episode of an ended show is "watched",
+// anything earlier "watching") and for titles with no poster yet (Trakt gives
+// only ids and names).
+export async function toEntry({ title, candidate }) {
+  const progress = title.mediaType === "tv" && candidate.progress ? candidate.progress : null;
+  let status = candidate.status;
+  let posterPath = title.posterPath ?? null;
+  let year = title.year || candidate.year || "";
+  if (progress || !posterPath) {
+    try {
+      const details = await getDetails(title.mediaType, title.id);
+      if (!posterPath) posterPath = (details && details.poster_path) || null;
+      const d = details && (details.release_date || details.first_air_date);
+      if (!year && d) year = String(d).slice(0, 4);
+      if (progress) status = jumpTo(progress, details).finished ? "watched" : "watching";
+    } catch (e) {
+      if (progress) status = "watching";
+    }
+  }
+  return {
+    mediaType: title.mediaType,
+    tmdbId: title.id,
+    title: title.title,
+    year,
+    posterPath,
+    status,
+    rating: candidate.rating ?? null,
+    watchedAt: status === "watched" ? candidate.watchedAt || null : null,
+    progress: progress ? { season: progress.season, episode: progress.episode } : null,
+  };
+}
+
+// toEntry for many matches, a few at a time.
+export async function toEntries(matches) {
+  const out = new Array(matches.length);
+  const queue = matches.map((m, i) => [m, i]);
+  const worker = async () => {
+    while (queue.length) {
+      const [m, i] = queue.shift();
+      out[i] = await toEntry(m);
+    }
+  };
+  await Promise.all(Array.from({ length: LIMIT }, worker));
+  return out;
+}
