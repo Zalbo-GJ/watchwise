@@ -96,4 +96,65 @@ function OwnerTools({ list }) {
   );
 }
 
+function ListPage() {
+  const { id } = useParams();
+  const { lists, ready, updateList } = useShelf();
+  const { user } = useAuth();
+  const { guard } = useGuard();
+  const live = lists.find((l) => l.id === id);
+  const [remote, setRemote] = useState({ loading: true, list: null });
+
+  useEffect(() => {
+    let cancelled = false;
+    if (live || !firebaseConfigured || id.startsWith("local-")) {
+      setRemote({ loading: false, list: null });
+      return undefined;
+    }
+    setRemote({ loading: true, list: null });
+    getList(id).then((list) => !cancelled && setRemote({ loading: false, list }));
+    return () => {
+      cancelled = true;
+    };
+  }, [id, live]);
+
+  // Your own list may arrive by direct read before the live listener catches up.
+  const list = live || remote.list;
+  const mine = !!list && (!!live || (!!user && list.ownerUid === user.uid));
+  if (!list && (remote.loading || !ready)) return <div className="shelf-page"><p className="shelf-status">Loading list...</p></div>;
+  if (!list) {
+    return (
+      <div className="shelf-page">
+        <h1 className="shelf-title">List not found</h1>
+        <p className="import-lede">This list is private, was deleted, or the link is wrong.</p>
+        <Link to="/lists" className="see-all">Your lists</Link>
+      </div>
+    );
+  }
+
+  const removeItem = (item) =>
+    guard(() => updateList(list.id, { items: list.items.filter((i) => !sameItem(i, item)) }));
+
+  return (
+    <div className="shelf-page list-page">
+      <p className="eyebrow">
+        {mine ? <Link to="/lists">My lists</Link> : <>A list by <Link to={profilePath(list.ownerUid)}>{list.ownerName || "a Watchwise user"}</Link></>}
+      </p>
+      {mine ? (
+        <OwnerTools list={list} />
+      ) : (
+        <>
+          <h1 className="shelf-title">{list.name}</h1>
+          {list.description && <p className="import-lede">{list.description}</p>}
+        </>
+      )}
+      <p className="stat-note list-count">{list.items.length} title{list.items.length === 1 ? "" : "s"}</p>
+      {list.items.length ? (
+        <PosterGrid items={list.items} onRemove={mine ? removeItem : undefined} />
+      ) : (
+        <div className="shelf-empty"><p>Nothing here yet. Use “Add to list” on any title page.</p></div>
+      )}
+    </div>
+  );
+}
+
 export default ListPage;
