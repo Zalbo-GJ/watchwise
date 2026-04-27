@@ -31,3 +31,8 @@ test("IMDb ratings: halves the 10-point scale and skips episodes", () => {
   ]);
   expect(r.candidates[0].watchedAt.getFullYear()).toBe(2024);
 });
+
+test("IMDb watchlist rows become Want", () => {
+  const [c] = readExport("watchlist.csv", IMDB_WATCHLIST).candidates;
+  expect(c).toMatchObject({ status: "want", rating: null, name: "Inception" });
+});
