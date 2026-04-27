@@ -36,3 +36,8 @@ test("IMDb watchlist rows become Want", () => {
   const [c] = readExport("watchlist.csv", IMDB_WATCHLIST).candidates;
   expect(c).toMatchObject({ status: "want", rating: null, name: "Inception" });
 });
+
+test("Letterboxd: watchlist by file name, ratings rounded to whole stars", () => {
+  expect(readExport("watchlist.csv", LB_WATCHLIST).candidates[0]).toMatchObject({ status: "want", name: "Past Lives" });
+  expect(readExport("ratings.csv", LB_RATINGS).candidates[0]).toMatchObject({ status: "watched", rating: 5 });
+});
