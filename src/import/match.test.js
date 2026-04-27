@@ -62,3 +62,10 @@ test("trakt tmdb candidates skip search; tv progress decides watching/finished",
   expect(gd).toHaveBeenCalledTimes(4);
   jest.restoreAllMocks();
 });
+
+test("netflix tv searches by name", async () => {
+  jest.spyOn(tmdb, "searchTv").mockResolvedValue([t(70, "Dark", "2017", "tv")]);
+  const out = await matchAll([{ source: "netflix", id: "tv:Dark", name: "Dark", year: "", mediaType: "tv", status: "watched" }]);
+  expect(out.matched[0].title.id).toBe(70);
+  jest.restoreAllMocks();
+});
