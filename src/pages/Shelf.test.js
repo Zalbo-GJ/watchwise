@@ -47,3 +47,18 @@ test("Shelf shows New season badge", async () => {
   renderShelf();
   expect(await screen.findByText("New season")).toBeInTheDocument();
 });
+
+test("Watched tab sorted newest first", async () => {
+  useShelf.mockReturnValue({
+    ...base,
+    entries: new Map([
+      ["movie_1", entry(1, { mediaType: "movie", status: "watched", title: "Old", watchedAt: new Date(2023, 0, 1), rating: 3 })],
+      ["movie_2", entry(2, { mediaType: "movie", status: "watched", title: "New", watchedAt: new Date(2024, 5, 1), rating: 5 })],
+    ]),
+  });
+  renderShelf();
+  await userEvent.click(screen.getByRole("tab", { name: /Watched/ }));
+  const heads = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+  expect(heads).toEqual(["New", "Old"]);
+  expect(screen.getByLabelText("5 of 5 stars")).toBeInTheDocument();
+});
