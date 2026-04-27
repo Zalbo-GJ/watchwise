@@ -52,3 +52,11 @@ test("a private or missing list says so", async () => {
   at("/list/nope");
   expect(await screen.findByText("List not found")).toBeInTheDocument();
 });
+
+test("your own list opens in edit mode before the live lists arrive", async () => {
+  useAuth.mockReturnValue({ user: { uid: "me" } });
+  useShelf.mockReturnValue({ lists: [], ready: true, guest: false, updateList: jest.fn(), deleteList: jest.fn() });
+  getList.mockResolvedValue({ id: "N", ownerUid: "me", ownerName: "Z", name: "Fresh", description: "", public: false, items: [] });
+  at("/list/N");
+  expect(await screen.findByDisplayValue("Fresh")).toBeInTheDocument();
+});
