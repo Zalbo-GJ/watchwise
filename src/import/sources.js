@@ -105,3 +105,86 @@ function fromNetflix(rows) {
   });
   return { candidates: [...tv, ...movies], skipped };
 }
+
+function fromImdb(row) {
+  const type = (row["Title Type"] || "").toLowerCase();
+  const mediaType = IMDB_MOVIE.includes(type) ? "movie" : IMDB_TV.includes(type) ? "tv" : null;
+  if (!mediaType || !/^tt\d+$/.test(row.Const)) return null;
+  const rating = num(row["Your Rating"]);
+  const rated = rating != null && rating > 0;
+  return {
+    source: "imdb",
+    id: row.Const,
+    imdbId: row.Const,
+    name: row.Title || row["Original Title"] || row.Const,
+    year: row.Year || "",
+    mediaType,
+    status: rated ? "watched" : "want",
+    rating: rated ? stars(rating / 2) : null,
+    watchedAt: rated ? date(row["Date Rated"]) : null,
+  };
+}
+
+function fromLetterboxd(row, fileName) {
+  if (!row.Name) return null;
+  const watchlist = /watchlist/i.test(fileName);
+  const watched = row["Watched Date"] || (!watchlist && row.Date);
+  return {
+    source: "letterboxd",
+    id: row["Letterboxd URI"] || `${row.Name} (${row.Year})`,
+    name: row.Name,
+    year: row.Year || "",
+    mediaType: "movie",
+    status: watchlist ? "want" : "watched",
+    rating: watchlist ? null : stars(num(row.Rating)),
+    watchedAt: watchlist ? null : date(watched),
+  };
+}
+
+const TRAKT_FILE = /^(watched-(movies|shows)|ratings-(movies|shows)|watchlist.*)\.json$/i;
+
+function fromTrakt(fileName, text) {
+  let items;
+  try {
+    items = JSON.parse(text);
+  } catch (e) {
+    return null;
+  }
+  if (!Array.isArray(items)) return null;
+  const watchlist = /^watchlist/i.test(fileName);
+  const candidates = [];
+  let skipped = 0;
+  items.forEach((it) => {
+    const mediaType = it.movie ? "movie" : it.show ? "tv" : null;
+    const t = mediaType && (it.movie || it.show);
+    const tmdbId = t && t.ids && t.ids.tmdb;
+    if (!tmdbId) {
+      skipped += 1;
+      return;
+    }
+    const c = {
+      source: "trakt",
+      id: `${mediaType}:${tmdbId}`,
+      tmdbId,
+      name: t.title || String(tmdbId),
+      year: t.year ? String(t.year) : "",
+      mediaType,
+      status: watchlist ? "want" : "watched",
+      rating: watchlist ? null : stars(num(it.rating) != null ? num(it.rating) / 2 : null),
+      watchedAt: watchlist ? null : validDate(it.last_watched_at || it.rated_at),
+    };
+    if (mediaType === "tv" && !watchlist && Array.isArray(it.seasons)) {
+      let best = null;
+      it.seasons.forEach((s) =>
+        (s.episodes || []).forEach((e) => {
+          if (!best || s.number > best.season || (s.number === best.season && e.number > best.episode)) {
+            best = { season: s.number, episode: e.number };
+          }
+        }),
+      );
+      if (best) c.progress = best;
+    }
+    candidates.push(c);
+  });
+  return { fileName, source: "trakt", candidates, skipped };
+}
