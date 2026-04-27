@@ -188,3 +188,51 @@ function fromTrakt(fileName, text) {
   });
   return { fileName, source: "trakt", candidates, skipped };
 }
+
+// Reads one file. Returns what it found, or why it was skipped.
+export function readExport(fileName, text) {
+  if (TRAKT_FILE.test(fileName)) {
+    const t = fromTrakt(fileName, text);
+    return t || { fileName, source: null, candidates: [], skipped: 0 };
+  }
+  const { headers, rows } = parseCsvObjects(text);
+  const source = detectSource(headers);
+  if (!source) return { fileName, source: null, candidates: [], skipped: 0 };
+  if (source === "netflix") return { fileName, source, ...fromNetflix(rows) };
+  const make = source === "imdb" ? fromImdb : (r) => fromLetterboxd(r, fileName);
+  const candidates = [];
+  let skipped = 0;
+  rows.forEach((r) => {
+    const c = make(r);
+    if (c) candidates.push(c);
+    else skipped += 1;
+  });
+  return { fileName, source, candidates, skipped };
+}
+
+const RANK = { want: 0, watching: 1, watched: 2 };
+const later = (a, b) => (!a ? b : !b ? a : a > b ? a : b);
+
+// Merges the same title seen in several files (e.g. Letterboxd watched.csv,
+// ratings.csv and diary.csv): watched beats want, a rating is kept, and the
+// latest watch date wins.
+export function mergeCandidates(list) {
+  const byId = new Map();
+  list.forEach((c) => {
+    const key = `${c.source}:${c.id}`;
+    const cur = byId.get(key);
+    if (!cur) {
+      byId.set(key, { ...c });
+      return;
+    }
+    if (RANK[c.status] > RANK[cur.status]) cur.status = c.status;
+    if (c.rating != null) cur.rating = c.rating;
+    cur.watchedAt = later(cur.watchedAt, c.watchedAt);
+    const p = c.progress;
+    const q = cur.progress;
+    if (p && (!q || p.season > q.season || (p.season === q.season && p.episode > q.episode))) cur.progress = p;
+  });
+  return [...byId.values()].map((c) =>
+    c.status === "want" ? { ...c, rating: null, watchedAt: null } : c,
+  );
+}
