@@ -50,3 +50,13 @@ test("reads a Letterboxd export, matches it and adds only new titles", async () 
   expect(await screen.findByText(/Added 1 title to your shelf/)).toBeInTheDocument();
   jest.restoreAllMocks();
 });
+
+test("files that aren't exports are listed as skipped", async () => {
+  useShelf.mockReturnValue({ entries: new Map(), importEntries: jest.fn(), guest: true });
+  const { container } = render(<MemoryRouter><Import /></MemoryRouter>);
+  fireEvent.change(container.querySelector('input[type="file"]'), {
+    target: { files: [file("profile.csv", "Username,Email\nz,z\n")] },
+  });
+  expect(await screen.findByText(/Not a Letterboxd, IMDb, Netflix or Trakt list/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Match titles/ })).toBeDisabled();
+});
