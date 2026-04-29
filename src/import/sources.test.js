@@ -111,3 +111,9 @@ test("netflix dates: month-first when the second part exceeds 12, and when ambig
 });
 
 const j = (o) => JSON.stringify(o);
+
+test("trakt watched-movies uses ids.tmdb", () => {
+  const r = readExport("watched-movies.json", j([{ last_watched_at: "2024-01-05T10:00:00.000Z", movie: { title: "Alien", year: 1979, ids: { tmdb: 348, imdb: "tt0078748" } } }]));
+  expect(r.source).toBe("trakt");
+  expect(r.candidates[0]).toMatchObject({ tmdbId: 348, mediaType: "movie", status: "watched", name: "Alien" });
+});
