@@ -60,3 +60,13 @@ test("files that aren't exports are listed as skipped", async () => {
   expect(await screen.findByText(/Not a Letterboxd, IMDb, Netflix or Trakt list/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Match titles/ })).toBeDisabled();
 });
+
+test("accepts a Trakt .json file and names the source", async () => {
+  useShelf.mockReturnValue({ entries: new Map(), importEntries: jest.fn(), guest: true });
+  const { container } = render(<MemoryRouter><Import /></MemoryRouter>);
+  const input = container.querySelector('input[type="file"]');
+  expect(input.getAttribute("accept")).toMatch(/\.json/);
+  const body = JSON.stringify([{ movie: { title: "Alien", year: 1979, ids: { tmdb: 348 } } }]);
+  fireEvent.change(input, { target: { files: [file("watchlist-movies.json", body)] } });
+  expect(await screen.findByText(/Trakt · 1 title/)).toBeInTheDocument();
+});
