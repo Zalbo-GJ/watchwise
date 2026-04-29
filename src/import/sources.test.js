@@ -127,3 +127,8 @@ test("trakt rating 7 → 4 stars", () => {
   const r = readExport("ratings-movies.json", j([{ rating: 7, rated_at: "2024-01-05T10:00:00.000Z", movie: { title: "Alien", year: 1979, ids: { tmdb: 348 } } }]));
   expect(r.candidates[0]).toMatchObject({ rating: 4, status: "watched" });
 });
+
+test("trakt watchlist → want", () => {
+  const r = readExport("watchlist-shows.json", j([{ show: { title: "Dark", year: 2017, ids: { tmdb: 70523 } } }]));
+  expect(r.candidates[0]).toMatchObject({ status: "want", mediaType: "tv", rating: null });
+});
