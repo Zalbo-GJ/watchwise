@@ -132,3 +132,8 @@ test("trakt watchlist → want", () => {
   const r = readExport("watchlist-shows.json", j([{ show: { title: "Dark", year: 2017, ids: { tmdb: 70523 } } }]));
   expect(r.candidates[0]).toMatchObject({ status: "want", mediaType: "tv", rating: null });
 });
+
+test("detects netflix by exact headers", () => {
+  expect(detectSource(["Title", "Date"])).toBe("netflix");
+  expect(detectSource(["Title", "Date", "X"])).toBeNull();
+});
