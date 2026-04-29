@@ -122,3 +122,8 @@ test("trakt shows progress from highest episode", () => {
   const r = readExport("watched-shows.json", j([{ show: { title: "Dark", year: 2017, ids: { tmdb: 70523 } }, seasons: [{ number: 1, episodes: [{ number: 1 }, { number: 10 }] }, { number: 2, episodes: [{ number: 3 }, { number: 5 }] }] }]));
   expect(r.candidates[0]).toMatchObject({ tmdbId: 70523, mediaType: "tv", progress: { season: 2, episode: 5 } });
 });
+
+test("trakt rating 7 → 4 stars", () => {
+  const r = readExport("ratings-movies.json", j([{ rating: 7, rated_at: "2024-01-05T10:00:00.000Z", movie: { title: "Alien", year: 1979, ids: { tmdb: 348 } } }]));
+  expect(r.candidates[0]).toMatchObject({ rating: 4, status: "watched" });
+});
