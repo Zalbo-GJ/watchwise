@@ -100,3 +100,14 @@ test("netflix dates: day-first when a part exceeds 12 in the first slot", () => 
   expect([b.watchedAt.getMonth(), b.watchedAt.getDate()]).toEqual([1, 1]);
   expect(r.candidates.find((c) => c.name === "A").watchedAt.getMonth()).toBe(9);
 });
+
+test("netflix dates: month-first when the second part exceeds 12, and when ambiguous", () => {
+  const r = readExport("n.csv", 'Title,Date\n"A","10/25/20"\n"B","01/02/20"\n');
+  expect(r.candidates.find((c) => c.name === "A").watchedAt.getDate()).toBe(25);
+  const b = r.candidates.find((c) => c.name === "B");
+  expect([b.watchedAt.getMonth(), b.watchedAt.getDate()]).toEqual([0, 2]);
+  const amb = readExport("n.csv", 'Title,Date\n"B","01/02/20"\n').candidates[0];
+  expect([amb.watchedAt.getMonth(), amb.watchedAt.getDate()]).toEqual([0, 2]);
+});
+
+const j = (o) => JSON.stringify(o);
