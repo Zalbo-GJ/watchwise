@@ -117,3 +117,8 @@ test("trakt watched-movies uses ids.tmdb", () => {
   expect(r.source).toBe("trakt");
   expect(r.candidates[0]).toMatchObject({ tmdbId: 348, mediaType: "movie", status: "watched", name: "Alien" });
 });
+
+test("trakt shows progress from highest episode", () => {
+  const r = readExport("watched-shows.json", j([{ show: { title: "Dark", year: 2017, ids: { tmdb: 70523 } }, seasons: [{ number: 1, episodes: [{ number: 1 }, { number: 10 }] }, { number: 2, episodes: [{ number: 3 }, { number: 5 }] }] }]));
+  expect(r.candidates[0]).toMatchObject({ tmdbId: 70523, mediaType: "tv", progress: { season: 2, episode: 5 } });
+});
