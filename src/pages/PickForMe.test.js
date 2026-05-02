@@ -58,3 +58,20 @@ test("shared URL runs the search on load", async () => {
   expect(buildPool).toHaveBeenCalledTimes(1);
   expect(buildPool.mock.calls[0][0].moodIds).toEqual(["edge"]);
 });
+
+test("Not this removes the card and fetches one replacement", async () => {
+  renderAt("/recommend?seeds=movie:603&mood=edge");
+  await screen.findByText("Alpha");
+  takePicks.mockResolvedValueOnce({
+    picks: [mkPick(13, "Gamma")],
+    used: new Set(["movie_13"]),
+  });
+  const card = screen.getByText("Alpha").closest("article");
+  userEvent.click(within(card).getByRole("button", { name: /not this/i }));
+  expect(await screen.findByText("Gamma")).toBeInTheDocument();
+  expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+  const last = takePicks.mock.calls[takePicks.mock.calls.length - 1][1];
+  expect(last.count).toBe(1);
+  expect(last.skip.has("movie_11")).toBe(true);
+  expect(last.skip.has("movie_12")).toBe(true);
+});
