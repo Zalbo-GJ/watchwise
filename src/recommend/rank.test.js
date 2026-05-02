@@ -117,3 +117,14 @@ test("each drop reason applies on its own", () => {
   expect(one(mk({ voteAverage: 6.2 }))).toEqual([]);
   expect(one(mk({ voteCount: 199 }))).toEqual([]);
 });
+
+test("block list uses the candidate's own mediaType", () => {
+  const seed = mk();
+  const tvT = mk({ mediaType: "tv", genreIds: [27] });
+  const out = run({
+    seeds: [{ title: seed, weight: 1 }],
+    recsBySeed: new Map([[titleKey(seed), [tvT]]]),
+    moodByType: { movie: { boost: [], block: [27], keywords: [] }, tv: noMood },
+  });
+  expect(out).toHaveLength(1);
+});
