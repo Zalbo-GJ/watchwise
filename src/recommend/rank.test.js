@@ -143,3 +143,14 @@ test("mood boost capped at 2 genres", () => {
   });
   expect(out[0].score).toBe(3 + 8 / 2);
 });
+
+test("discovered titles get mood reason", () => {
+  const t = mk({ genreIds: [1] });
+  const out = run({
+    discovered: [t, t],
+    moodByType: { movie: { boost: [1], block: [], keywords: [] }, tv: noMood },
+  });
+  expect(out).toHaveLength(1);
+  expect(out[0].reason).toEqual({ kind: "mood" });
+  expect(out[0].score).toBe(1.5 + 3.5);
+});
