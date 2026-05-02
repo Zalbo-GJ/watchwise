@@ -91,3 +91,9 @@ test("signed out, ＋ Shelf saves to the guest shelf", async () => {
   expect(shelf.setStatus).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }), "want");
   expect(signIn).not.toHaveBeenCalled();
 });
+
+test("Not this dismisses when signed in", async () => {
+  renderIt();
+  await userEvent.click(await screen.findByRole("button", { name: /Not this/ }));
+  expect(shelf.dismissTitle).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }));
+});
