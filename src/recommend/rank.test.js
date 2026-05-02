@@ -154,3 +154,10 @@ test("discovered titles get mood reason", () => {
   expect(out[0].reason).toEqual({ kind: "mood" });
   expect(out[0].score).toBe(1.5 + 3.5);
 });
+
+test("ties sort by voteAverage then encounter order", () => {
+  const a = mk({ voteAverage: 7 });
+  const b = mk({ voteAverage: 7 });
+  const out = run({ discovered: [a, b] });
+  expect(out.map((t) => t.id)).toEqual([a.id, b.id]);
+});
