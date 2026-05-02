@@ -47,3 +47,8 @@ test("minutesWatched counts rewatches", () => {
   const e = { ...movie, rewatches: ["2026-11-03T00:00:00.000Z", "2026-11-04T00:00:00.000Z"] };
   expect(minutesWatched(e, details.get("movie_1"))).toBe(360);
 });
+
+test("minutesWatched counts tv rewatches as one episode each", () => {
+  const e = { ...show, status: "watching", rewatches: ["2026-11-03T00:00:00.000Z"] };
+  expect(minutesWatched(e, details.get("tv_2"))).toBe(14 * 30);
+});
