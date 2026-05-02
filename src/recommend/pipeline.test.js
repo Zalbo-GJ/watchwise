@@ -107,4 +107,11 @@ describe("buildPool", () => {
     await buildPool({ ...base, seeds: [{ title: seedA, weight: 1 }] });
     expect(api.discover).not.toHaveBeenCalled();
   });
+
+  it("resolves mood keywords into with_keywords for tv", async () => {
+    api.searchKeywordId.mockResolvedValue(42);
+    await buildPool({ ...base, type: "tv", moodIds: ["scary"], seeds: [] });
+    expect(api.searchKeywordId).toHaveBeenCalledWith("horror");
+    expect(api.discover.mock.calls[0][1].with_keywords).toBe("42");
+  });
 });
