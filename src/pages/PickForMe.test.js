@@ -83,3 +83,12 @@ test("shows loosen-filters hint when no picks", async () => {
     await screen.findByText(/No picks left — try loosening the time or services filter/)
   ).toBeInTheDocument();
 });
+
+test("cannot add a 6th seed or 3rd mood", async () => {
+  const seeds = [603, 604, 605, 606, 607].map((i) => `movie:${i}`).join(",");
+  renderAt(`/recommend?seeds=${seeds}&mood=edge,laugh`);
+  await waitFor(() => expect(screen.getAllByTestId("seed-chip")).toHaveLength(5));
+  expect(screen.getByRole("searchbox")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Cry" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Laugh" })).not.toBeDisabled();
+});
