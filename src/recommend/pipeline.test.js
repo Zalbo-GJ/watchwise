@@ -76,4 +76,27 @@ describe("buildPool", () => {
     expect(api.getSimilar).toHaveBeenCalledTimes(1);
     expect(api.getSimilar).toHaveBeenCalledWith("movie", thinSeed.id, 1);
   });
+
+  it("tops up with discover when pool < 15", async () => {
+    api.getRecommendations.mockImplementation(async (t, id, page) =>
+      page === 1 ? many(6) : []
+    );
+    const extra = mk();
+    api.discover.mockResolvedValue([extra]);
+    const pool = await buildPool({
+      ...base,
+      moodIds: ["feelgood"],
+      seeds: [{ title: seedA, weight: 1 }],
+    });
+    expect(api.discover).toHaveBeenCalledTimes(1);
+    expect(api.discover).toHaveBeenCalledWith("movie", {
+      with_genres: "35|10751|10749|16",
+      without_genres: "27,10752,53",
+      "vote_count.gte": 200,
+      "vote_average.gte": 6.3,
+      sort_by: "popularity.desc",
+    });
+    expect(pool.some((p) => p.id === extra.id)).toBe(true);
+    expect(pool.find((p) => p.id === extra.id).reason).toEqual({ kind: "mood" });
+  });
 });
