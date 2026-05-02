@@ -207,4 +207,13 @@ describe("takePicks", () => {
     expect(picks.map((p) => p.id)).toEqual([yes.id]);
     expect(picks[0].providers).toEqual([{ id: 8, name: "P8", logoPath: null }]);
   });
+
+  it("returns [] without looping when every candidate fails filters", async () => {
+    const pool = many(12);
+    api.getDetails.mockResolvedValue(details(200));
+    const { picks, used } = await takePicks(pool, { ...opts, time: "short" });
+    expect(picks).toEqual([]);
+    expect(api.getDetails.mock.calls.length).toBeLessThanOrEqual(pool.length);
+    expect(used.size).toBe(12);
+  });
 });
