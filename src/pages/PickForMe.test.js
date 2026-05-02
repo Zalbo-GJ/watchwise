@@ -75,3 +75,11 @@ test("Not this removes the card and fetches one replacement", async () => {
   expect(last.skip.has("movie_11")).toBe(true);
   expect(last.skip.has("movie_12")).toBe(true);
 });
+
+test("shows loosen-filters hint when no picks", async () => {
+  takePicks.mockResolvedValue({ picks: [], used: new Set() });
+  renderAt("/recommend?seeds=movie:603&mood=edge");
+  expect(
+    await screen.findByText(/No picks left — try loosening the time or services filter/)
+  ).toBeInTheDocument();
+});
