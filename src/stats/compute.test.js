@@ -42,3 +42,8 @@ test("computeStats handles an empty shelf", () => {
   const s = computeStats(new Map(), new Map(), now);
   expect(s).toMatchObject({ films: 0, hours: 0, yourAverage: null, ratingGap: null });
 });
+
+test("minutesWatched counts rewatches", () => {
+  const e = { ...movie, rewatches: ["2026-11-03T00:00:00.000Z", "2026-11-04T00:00:00.000Z"] };
+  expect(minutesWatched(e, details.get("movie_1"))).toBe(360);
+});
