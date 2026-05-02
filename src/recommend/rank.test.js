@@ -161,3 +161,9 @@ test("ties sort by voteAverage then encounter order", () => {
   const out = run({ discovered: [a, b] });
   expect(out.map((t) => t.id)).toEqual([a.id, b.id]);
 });
+
+test("sessionBlockedGenres needs 3 rejections sharing a genre", () => {
+  const h = () => mk({ genreIds: [27, 53] });
+  expect(sessionBlockedGenres([h(), h()])).toEqual([]);
+  expect(sessionBlockedGenres([h(), h(), mk({ genreIds: [27] })])).toEqual([27]);
+});
