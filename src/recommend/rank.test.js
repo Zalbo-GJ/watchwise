@@ -34,3 +34,9 @@ test("mergeMoods unions boosts and intersects blocks", () => {
   expect(m.boost).toEqual(expect.arrayContaining([35, 10751, 10749, 16]));
   expect([...m.block].sort((a, b) => a - b)).toEqual([27, 10752]);
 });
+
+test("mergeMoods handles zero moods and tv keywords", () => {
+  expect(mergeMoods([], "movie")).toEqual({ boost: [], block: [], keywords: [] });
+  expect(mergeMoods(["scary", "romance"], "tv").keywords).toEqual(["horror", "romance"]);
+  expect(mergeMoods(["scary"], "movie").keywords).toEqual([]);
+});
