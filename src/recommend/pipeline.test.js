@@ -1,0 +1,61 @@
+import { titleKey, TmdbError } from "../api/tmdb";
+import * as api from "../api/tmdb";
+import { buildPool, takePicks } from "./pipeline";
+
+jest.mock("../api/tmdb", () => ({
+  ...jest.requireActual("../api/tmdb"),
+  getRecommendations: jest.fn(),
+  getSimilar: jest.fn(),
+  discover: jest.fn(),
+  getDetails: jest.fn(),
+  searchKeywordId: jest.fn(),
+}));
+
+let n = 0;
+const mk = (o = {}) => ({
+  mediaType: "movie",
+  id: ++n + 1000,
+  title: `T${n}`,
+  year: "2020",
+  posterPath: null,
+  backdropPath: null,
+  voteAverage: 7,
+  voteCount: 1000,
+  genreIds: [],
+  overview: "",
+  ...o,
+});
+const many = (k, o) => Array.from({ length: k }, () => mk(o));
+const seedA = mk({ title: "SeedA" });
+const seedB = mk({ title: "SeedB" });
+const base = { moodIds: [], type: "movie", exclude: new Set() };
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  api.getRecommendations.mockResolvedValue([]);
+  api.getSimilar.mockResolvedValue([]);
+  api.discover.mockResolvedValue([]);
+  api.searchKeywordId.mockResolvedValue(null);
+});
+
+describe("buildPool", () => {
+  it("merges recs from two seeds and labels reason", async () => {
+    const shared = mk();
+    const onlyA = mk();
+    api.getRecommendations.mockImplementation(async (t, id, page) => {
+      if (page === 2) return [];
+      return id === seedA.id ? [shared, onlyA, ...many(4)] : [shared, ...many(4)];
+    });
+    const pool = await buildPool({
+      ...base,
+      seeds: [
+        { title: seedA, weight: 1 },
+        { title: seedB, weight: 2 },
+      ],
+    });
+    expect(pool[0].id).toBe(shared.id);
+    expect(pool[0].reason).toEqual({ kind: "seed", seed: seedB });
+    const a = pool.find((p) => p.id === onlyA.id);
+    expect(a.reason).toEqual({ kind: "seed", seed: seedA });
+  });
+});
