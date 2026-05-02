@@ -58,4 +58,22 @@ describe("buildPool", () => {
     const a = pool.find((p) => p.id === onlyA.id);
     expect(a.reason).toEqual({ kind: "seed", seed: seedA });
   });
+
+  it("falls back to similar when recs are thin", async () => {
+    const thinSeed = seedA;
+    const richSeed = seedB;
+    api.getRecommendations.mockImplementation(async (t, id, page) =>
+      page === 1 ? (id === thinSeed.id ? many(2) : many(6)) : []
+    );
+    api.getSimilar.mockResolvedValue(many(3));
+    await buildPool({
+      ...base,
+      seeds: [
+        { title: thinSeed, weight: 1 },
+        { title: richSeed, weight: 1 },
+      ],
+    });
+    expect(api.getSimilar).toHaveBeenCalledTimes(1);
+    expect(api.getSimilar).toHaveBeenCalledWith("movie", thinSeed.id, 1);
+  });
 });
