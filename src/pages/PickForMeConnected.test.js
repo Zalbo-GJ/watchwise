@@ -97,3 +97,10 @@ test("Not this dismisses when signed in", async () => {
   await userEvent.click(await screen.findByRole("button", { name: /Not this/ }));
   expect(shelf.dismissTitle).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }));
 });
+
+test("changing a provider updates the profile", async () => {
+  renderIt();
+  await screen.findByText("Alpha", { exact: false });
+  await userEvent.click(await screen.findByRole("button", { name: "Netflix" }));
+  await waitFor(() => expect(shelf.updateProfile).toHaveBeenCalledWith({ providers: [] }));
+});
