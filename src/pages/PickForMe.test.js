@@ -124,3 +124,14 @@ const handOut = (names, calls = []) =>
     }
     return Promise.resolve({ picks, used });
   };
+
+test("two rapid rejects never return the same title", async () => {
+  renderAt("/recommend?seeds=movie:603&mood=edge");
+  await screen.findByText("Alpha");
+  takePicks.mockImplementation(handOut([[13, "Gamma"], [14, "Delta"], [15, "Eps"]]));
+  clickNotThis("Alpha");
+  clickNotThis("Beta");
+  await screen.findByText("Gamma");
+  await screen.findByText("Delta");
+  expect(shownTitles().sort()).toEqual(["Delta", "Gamma"]);
+});
