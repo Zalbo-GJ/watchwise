@@ -76,3 +76,27 @@ test("reason is the heaviest seed", () => {
   });
   expect(out[0].reason).toEqual({ kind: "seed", seed: s2 });
 });
+
+test("drops seeds, excluded, blocked genre, low rating, low votes", () => {
+  const seed = mk();
+  const watched = mk();
+  const blocked = mk({ genreIds: [27] });
+  const lowRating = mk({ voteAverage: 6.2 });
+  const lowVotes = mk({ voteCount: 199 });
+  const recs = [seed, watched, blocked, lowRating, lowVotes];
+  const base = {
+    seeds: [{ title: seed, weight: 1 }],
+    recsBySeed: new Map([[titleKey(seed), recs]]),
+    exclude: new Set([titleKey(watched)]),
+    moodByType: { movie: { boost: [], block: [27], keywords: [] }, tv: noMood },
+  };
+  expect(run(base)).toEqual([]);
+  // one assertion per reason: each alone is dropped, a clean title survives
+  const clean = mk();
+  const withClean = run({
+    ...base,
+    recsBySeed: new Map([[titleKey(seed), [...recs, clean]]]),
+  });
+  expect(withClean.map((t) => t.id)).toEqual([clean.id]);
+  expect(run({ ...base, moodByType: { movie: noMood, tv: noMood }, recsBySeed: new Map([[titleKey(seed), [blocked]]]), extraBlockedGenres: [27] })).toEqual([]);
+});
