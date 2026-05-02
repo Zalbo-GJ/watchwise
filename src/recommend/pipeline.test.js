@@ -143,4 +143,37 @@ describe("buildPool", () => {
     });
     expect(pool.length).toBe(6);
   });
+
+  it("rejects only when every seed and discover fail", async () => {
+    const err = new TmdbError("down", 500);
+    api.getRecommendations.mockRejectedValue(err);
+    api.discover.mockRejectedValue(err);
+    await expect(
+      buildPool({ ...base, seeds: [{ title: seedA, weight: 1 }] })
+    ).rejects.toBe(err);
+    api.discover.mockResolvedValue(many(3));
+    await expect(
+      buildPool({ ...base, seeds: [{ title: seedA, weight: 1 }] })
+    ).resolves.toHaveLength(3);
+  });
+});
+
+describe("takePicks", () => {
+  const details = (runtime, providerIds = [], extra = {}) => ({
+    runtime,
+    "watch/providers": {
+      results: {
+        US: {
+          flatrate: providerIds.map((id) => ({
+            provider_id: id,
+            provider_name: `P${id}`,
+            logo_path: null,
+          })),
+        },
+      },
+    },
+    videos: { results: [{ site: "YouTube", key: "abc", type: "Trailer", official: true }] },
+    ...extra,
+  });
+  const opts = { time: "any", providers: [], region: "US", skip: new Set() };
 });
