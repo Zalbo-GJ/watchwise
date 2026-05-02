@@ -134,3 +134,12 @@ test("tv vote floor is 100, movie floor is 200", () => {
   expect(passesThresholds(mk({ mediaType: "movie", voteCount: 150 }))).toBe(false);
   expect(passesThresholds(mk({ voteAverage: 6.3, voteCount: 200 }))).toBe(true);
 });
+
+test("mood boost capped at 2 genres", () => {
+  const t = mk({ genreIds: [1, 2, 3], voteAverage: 8 });
+  const out = run({
+    discovered: [t],
+    moodByType: { movie: { boost: [1, 2, 3], block: [], keywords: [] }, tv: noMood },
+  });
+  expect(out[0].score).toBe(3 + 8 / 2);
+});
