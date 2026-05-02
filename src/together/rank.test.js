@@ -20,3 +20,9 @@ test("rankTogether puts titles from both shelves first and drops watched ones", 
   expect(out[0]).toMatchObject({ both: true, youSeed: mine[0], themSeed: theirs[0] });
   expect(out[1].both).toBe(false);
 });
+
+test("rankTogether filters by type", () => {
+  const recsBySeed = new Map([["movie_1", [t(10), t(11, { mediaType: "tv" })]]]);
+  const out = rankTogether({ mine: [{ key: "movie_1", weight: 1 }], theirs: [], recsBySeed, exclude: new Set(), type: "tv" });
+  expect(out.map((r) => r.title.id)).toEqual([11]);
+});
