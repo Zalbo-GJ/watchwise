@@ -100,3 +100,20 @@ test("drops seeds, excluded, blocked genre, low rating, low votes", () => {
   expect(withClean.map((t) => t.id)).toEqual([clean.id]);
   expect(run({ ...base, moodByType: { movie: noMood, tv: noMood }, recsBySeed: new Map([[titleKey(seed), [blocked]]]), extraBlockedGenres: [27] })).toEqual([]);
 });
+
+test("each drop reason applies on its own", () => {
+  const seed = mk();
+  const one = (t, extra = {}) =>
+    run({
+      seeds: [{ title: seed, weight: 1 }],
+      recsBySeed: new Map([[titleKey(seed), [t]]]),
+      ...extra,
+    });
+  expect(one(seed)).toEqual([]);
+  const w = mk();
+  expect(one(w, { exclude: new Set([titleKey(w)]) })).toEqual([]);
+  const b = mk({ genreIds: [27] });
+  expect(one(b, { moodByType: { movie: { boost: [], block: [27], keywords: [] }, tv: noMood } })).toEqual([]);
+  expect(one(mk({ voteAverage: 6.2 }))).toEqual([]);
+  expect(one(mk({ voteCount: 199 }))).toEqual([]);
+});
