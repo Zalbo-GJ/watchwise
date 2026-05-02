@@ -216,4 +216,13 @@ describe("takePicks", () => {
     expect(api.getDetails.mock.calls.length).toBeLessThanOrEqual(pool.length);
     expect(used.size).toBe(12);
   });
+
+  it("skip excludes already-shown picks", async () => {
+    const pool = many(4);
+    api.getDetails.mockResolvedValue(details(90));
+    const skip = new Set([titleKey(pool[0]), titleKey(pool[1])]);
+    const { picks } = await takePicks(pool, { ...opts, skip });
+    expect(picks.map((p) => p.id)).toEqual([pool[2].id, pool[3].id]);
+    expect(api.getDetails).toHaveBeenCalledTimes(2);
+  });
 });
