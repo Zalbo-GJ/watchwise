@@ -236,4 +236,13 @@ describe("takePicks", () => {
     expect(picks.map((p) => p.id)).toEqual([pool[0].id, pool[2].id]);
     expect(used.size).toBe(3);
   });
+
+  it("stops at count and leaves surplus enriched titles unused", async () => {
+    const pool = many(8);
+    api.getDetails.mockResolvedValue(details(90));
+    const { picks, used } = await takePicks(pool, { ...opts, count: 3 });
+    expect(picks).toHaveLength(3);
+    expect(used.size).toBe(3);
+    expect(api.getDetails).toHaveBeenCalledTimes(5);
+  });
 });
