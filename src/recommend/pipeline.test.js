@@ -176,4 +176,14 @@ describe("takePicks", () => {
     ...extra,
   });
   const opts = { time: "any", providers: [], region: "US", skip: new Set() };
+
+  it("time 'short' drops long and unknown runtimes", async () => {
+    const [short, long, unknown] = many(3);
+    const byId = { [short.id]: 100, [long.id]: 150, [unknown.id]: 0 };
+    api.getDetails.mockImplementation(async (t, id) => details(byId[id]));
+    const { picks, used } = await takePicks([short, long, unknown], { ...opts, time: "short" });
+    expect(picks.map((p) => p.id)).toEqual([short.id]);
+    expect(picks[0]).toMatchObject({ runtime: 100, trailerKey: "abc" });
+    expect(used.size).toBe(3);
+  });
 });
