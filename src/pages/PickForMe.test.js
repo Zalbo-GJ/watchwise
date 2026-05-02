@@ -156,3 +156,14 @@ test("shuffle after a pending reject shows exactly the shuffled set", async () =
   await screen.findByText("S1");
   await waitFor(() => expect(shownTitles().sort()).toEqual(["S1", "S2"]));
 });
+
+test("shuffle passes every key used so far as skip", async () => {
+  renderAt("/recommend?seeds=movie:603&mood=edge");
+  await screen.findByText("Alpha");
+  const calls = [];
+  takePicks.mockImplementation(handOut([[31, "New"]], calls));
+  userEvent.click(screen.getByRole("button", { name: "Shuffle" }));
+  await screen.findByText("New");
+  expect(calls[0].count).toBe(10);
+  expect([...calls[0].skip].sort()).toEqual(["movie_11", "movie_12"]);
+});
