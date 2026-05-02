@@ -92,3 +92,35 @@ test("cannot add a 6th seed or 3rd mood", async () => {
   expect(screen.getByRole("button", { name: "Cry" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Laugh" })).not.toBeDisabled();
 });
+
+test("shows retry message when the pool fails", async () => {
+  buildPool.mockRejectedValueOnce(new Error("x"));
+  renderAt("/recommend?seeds=movie:603&mood=edge");
+  expect(
+    await screen.findByText("Couldn't reach the movie database — try again")
+  ).toBeInTheDocument();
+  userEvent.click(screen.getByRole("button", { name: /retry/i }));
+  expect(await screen.findByText("Alpha")).toBeInTheDocument();
+});
+
+const clickNotThis = (name) => {
+  const card = screen.getByText(name).closest("article");
+  userEvent.click(within(card).getByRole("button", { name: /not this/i }));
+};
+const shownTitles = () =>
+  [...document.querySelectorAll("article h3")].map((h) => h.firstChild.textContent.trim());
+
+// takePicks stand-in that hands out unseen titles from a list, honouring skip
+const handOut = (names, calls = []) =>
+  (pool, opts) => {
+    calls.push({ count: opts.count, skip: new Set(opts.skip) });
+    const picks = [];
+    const used = new Set();
+    for (const [id, name] of names) {
+      if (picks.length >= opts.count) break;
+      if (opts.skip.has(`movie_${id}`)) continue;
+      used.add(`movie_${id}`);
+      picks.push(mkPick(id, name));
+    }
+    return Promise.resolve({ picks, used });
+  };
