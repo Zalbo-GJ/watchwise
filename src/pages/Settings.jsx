@@ -84,4 +84,85 @@ function SharingSection() {
   );
 }
 
+function Settings() {
+  const { loading } = useAuth();
+  const { profile, ready, updateProfile } = useShelf();
+  const { guard, note } = useGuard();
+  const region = (profile && profile.region) || defaultRegion();
+  const selected = (profile && profile.providers) || [];
+  const [list, setList] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadProviders(region).then((l) => {
+      if (!cancelled) setList(l);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [region]);
+
+  if (loading) return <div className="shelf-page"><p className="shelf-status">Loading...</p></div>;
+  if (!ready) return <div className="shelf-page"><p className="shelf-status">Loading...</p></div>;
+
+  const regions = { ...REGIONS };
+  if (!regions[region]) regions[region] = region;
+
+  const toggle = (id) =>
+    guard(() =>
+      updateProfile({
+        providers: selected.includes(id)
+          ? selected.filter((p) => p !== id)
+          : [...selected, id],
+      }),
+    );
+
+  return (
+    <div className="shelf-page">
+      <h1 className="shelf-title">Settings</h1>
+      <GuestBanner what="settings" />
+      <section className="shelf-section">
+        <label htmlFor="region" className="shelf-h">Region</label>
+        <select
+          id="region"
+          className="shelf-select"
+          value={region}
+          onChange={(e) => guard(() => updateProfile({ region: e.target.value }))}
+        >
+          {Object.entries(regions)
+            .sort((a, b) => a[1].localeCompare(b[1]))
+            .map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+        </select>
+      </section>
+      <section className="shelf-section">
+        <h2 className="shelf-h">My streaming services</h2>
+        <div className="shelf-checks">
+          {visibleProviders(list, selected).map((p) => (
+            <label key={p.id} className="shelf-check">
+              <input
+                type="checkbox"
+                checked={selected.includes(p.id)}
+                onChange={() => toggle(p.id)}
+              />
+              {p.name}
+            </label>
+          ))}
+        </div>
+        <small className="shelf-attrib">Streaming data by JustWatch</small>
+      </section>
+      <SharingSection />
+      <section className="shelf-section">
+        <h2 className="shelf-h">Import</h2>
+        <p className="stat-note">Bring your history over from Letterboxd or IMDb.</p>
+        <Link to="/import" className="see-all">Import ratings and watchlist</Link>
+      </section>
+      {note && <p className="tracker-note">{note}</p>}
+    </div>
+  );
+}
+
 export default Settings;
