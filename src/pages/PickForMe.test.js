@@ -135,3 +135,24 @@ test("two rapid rejects never return the same title", async () => {
   await screen.findByText("Delta");
   expect(shownTitles().sort()).toEqual(["Delta", "Gamma"]);
 });
+
+test("shuffle after a pending reject shows exactly the shuffled set", async () => {
+  renderAt("/recommend?seeds=movie:603&mood=edge");
+  await screen.findByText("Alpha");
+  let resolveReplacement;
+  takePicks.mockReturnValueOnce(
+    new Promise((r) => {
+      resolveReplacement = r;
+    })
+  );
+  clickNotThis("Alpha");
+  await waitFor(() => expect(takePicks).toHaveBeenCalledTimes(2));
+  takePicks.mockResolvedValueOnce({
+    picks: [mkPick(21, "S1"), mkPick(22, "S2")],
+    used: new Set(["movie_21", "movie_22"]),
+  });
+  userEvent.click(screen.getByRole("button", { name: "Shuffle" }));
+  resolveReplacement({ picks: [mkPick(13, "Gamma")], used: new Set(["movie_13"]) });
+  await screen.findByText("S1");
+  await waitFor(() => expect(shownTitles().sort()).toEqual(["S1", "S2"]));
+});
