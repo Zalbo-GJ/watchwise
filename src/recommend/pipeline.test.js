@@ -198,4 +198,13 @@ describe("takePicks", () => {
     expect(picks).toHaveLength(1);
     expect(picks[0].runtime).toBe(600);
   });
+
+  it("providers filter keeps only matching region providers", async () => {
+    const [yes, no, none] = many(3);
+    const byId = { [yes.id]: [8], [no.id]: [9], [none.id]: [] };
+    api.getDetails.mockImplementation(async (t, id) => details(90, byId[id]));
+    const { picks } = await takePicks([yes, no, none], { ...opts, providers: [8] });
+    expect(picks.map((p) => p.id)).toEqual([yes.id]);
+    expect(picks[0].providers).toEqual([{ id: 8, name: "P8", logoPath: null }]);
+  });
 });
