@@ -37,3 +37,8 @@ test("computeStats totals, months, genres and ratings", () => {
   expect(s.year).toMatchObject({ year: 2026, count: 1, hours: 2 });
   expect(s.year.favourite.tmdbId).toBe(1);
 });
+
+test("computeStats handles an empty shelf", () => {
+  const s = computeStats(new Map(), new Map(), now);
+  expect(s).toMatchObject({ films: 0, hours: 0, yourAverage: null, ratingGap: null });
+});
