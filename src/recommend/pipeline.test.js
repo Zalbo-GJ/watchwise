@@ -99,4 +99,12 @@ describe("buildPool", () => {
     expect(pool.some((p) => p.id === extra.id)).toBe(true);
     expect(pool.find((p) => p.id === extra.id).reason).toEqual({ kind: "mood" });
   });
+
+  it("does not top up when the pool is large enough", async () => {
+    api.getRecommendations.mockImplementation(async (t, id, page) =>
+      page === 1 ? many(20) : []
+    );
+    await buildPool({ ...base, seeds: [{ title: seedA, weight: 1 }] });
+    expect(api.discover).not.toHaveBeenCalled();
+  });
 });
