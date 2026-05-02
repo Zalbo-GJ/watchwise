@@ -1,0 +1,36 @@
+import { titleKey } from "../api/tmdb";
+import { mergeMoods } from "./moods";
+import { rankCandidates, sessionBlockedGenres, passesThresholds } from "./rank";
+
+let n = 0;
+const mk = (o = {}) => ({
+  mediaType: "movie",
+  id: ++n + 1000,
+  title: `T${n}`,
+  year: "2020",
+  posterPath: null,
+  backdropPath: null,
+  voteAverage: 7,
+  voteCount: 1000,
+  genreIds: [],
+  overview: "",
+  ...o,
+});
+
+const noMood = { boost: [], block: [], keywords: [] };
+const run = (o) =>
+  rankCandidates({
+    seeds: [],
+    recsBySeed: new Map(),
+    discovered: [],
+    exclude: new Set(),
+    moodByType: { movie: noMood, tv: noMood },
+    extraBlockedGenres: [],
+    ...o,
+  });
+
+test("mergeMoods unions boosts and intersects blocks", () => {
+  const m = mergeMoods(["laugh", "feelgood"], "movie");
+  expect(m.boost).toEqual(expect.arrayContaining([35, 10751, 10749, 16]));
+  expect([...m.block].sort((a, b) => a - b)).toEqual([27, 10752]);
+});
