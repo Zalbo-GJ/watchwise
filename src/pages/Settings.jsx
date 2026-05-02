@@ -1,0 +1,87 @@
+import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useAuth } from "../auth/AuthContext";
+import { useShelf } from "../shelf/ShelfContext";
+import { useGuard } from "../shelf/useGuard";
+import { GuestBanner } from "./Shelf";
+import { getProviderList } from "../api/tmdb";
+import { defaultRegion } from "../api/tmdbHelpers";
+import { firebaseConfigured } from "../firebase";
+import { profilePath } from "../social/share";
+import CopyLink from "../components/CopyLink";
+
+const REGIONS = {
+  AR: "Argentina", AT: "Austria", AU: "Australia", BE: "Belgium", BR: "Brazil",
+  CA: "Canada", CH: "Switzerland", CL: "Chile", CO: "Colombia", CZ: "Czechia",
+  DE: "Germany", DK: "Denmark", EG: "Egypt", ES: "Spain", FI: "Finland",
+  FR: "France", GB: "United Kingdom", GR: "Greece", HK: "Hong Kong", HU: "Hungary",
+  ID: "Indonesia", IE: "Ireland", IL: "Israel", IN: "India", IT: "Italy",
+  JP: "Japan", KR: "South Korea", MX: "Mexico", MY: "Malaysia", NG: "Nigeria",
+  NL: "Netherlands", NO: "Norway", NZ: "New Zealand", PH: "Philippines", PL: "Poland",
+  PT: "Portugal", RO: "Romania", SE: "Sweden", SG: "Singapore", TH: "Thailand",
+  TR: "Turkey", UA: "Ukraine", US: "United States", ZA: "South Africa",
+};
+
+async function loadProviders(region) {
+  const lists = await Promise.all(
+    ["movie", "tv"].map((t) => getProviderList(t, region).catch(() => [])),
+  );
+  const byId = new Map();
+  for (const p of lists.flat()) if (!byId.has(p.id)) byId.set(p.id, p);
+  return [...byId.values()].sort((a, b) => a.priority - b.priority);
+}
+
+const TOP = 24;
+
+// The top services, plus any selected ones that fall outside them.
+const visibleProviders = (list, selected) => [
+  ...list.slice(0, TOP),
+  ...list.slice(TOP).filter((p) => selected.includes(p.id)),
+];
+
+// Opt-in public profile: watched and watching titles, ratings and public lists.
+function SharingSection() {
+  const { user } = useAuth();
+  const { sharing, setSharing, guest } = useShelf();
+  const { guard, askSignIn } = useGuard();
+  const [busy, setBusy] = useState(false);
+  if (!firebaseConfigured) return null;
+
+  const toggle = async () => {
+    setBusy(true);
+    await guard(() => setSharing(!sharing));
+    setBusy(false);
+  };
+
+  return (
+    <section className="shelf-section">
+      <h2 className="shelf-h">Sharing</h2>
+      {guest ? (
+        <>
+          <p className="stat-note">Sign in to get a profile link you can send to friends.</p>
+          <button type="button" className="btn btn-primary" onClick={askSignIn}>Sign in</button>
+        </>
+      ) : (
+        <>
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={sharing} disabled={busy} onChange={toggle} />
+            <span className="switch-track" aria-hidden="true" />
+            <span>Share my profile</span>
+          </label>
+          <p className="stat-note">
+            Anyone with the link can see what you've watched, your ratings and your public lists. Your Want list stays
+            private. Turning this off removes the public copy.
+          </p>
+          {sharing && user && (
+            <>
+              <CopyLink path={profilePath(user.uid)} />
+              <Link to={profilePath(user.uid)} className="see-all">View your public profile</Link>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export default Settings;
