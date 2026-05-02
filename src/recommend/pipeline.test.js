@@ -186,4 +186,16 @@ describe("takePicks", () => {
     expect(picks[0]).toMatchObject({ runtime: 100, trailerKey: "abc" });
     expect(used.size).toBe(3);
   });
+
+  it("applies the tv short limit to total minutes", async () => {
+    const tv = mk({ mediaType: "tv" });
+    api.getDetails.mockResolvedValue({
+      episode_run_time: [30],
+      number_of_episodes: 20,
+      videos: { results: [] },
+    });
+    const { picks } = await takePicks([tv], { ...opts, time: "short" });
+    expect(picks).toHaveLength(1);
+    expect(picks[0].runtime).toBe(600);
+  });
 });
