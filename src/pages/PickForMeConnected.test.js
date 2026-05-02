@@ -76,3 +76,9 @@ test("waits for the shelf, then searches once with exclude and profile providers
   expect(takePicks.mock.calls[0][1].providers).toEqual([8]);
   expect(takePicks.mock.calls[0][1].region).toBe("DE");
 });
+
+test("＋ Shelf sets status want", async () => {
+  renderIt();
+  await userEvent.click(await screen.findByRole("button", { name: "＋ Shelf" }));
+  expect(shelf.setStatus).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }), "want");
+});
