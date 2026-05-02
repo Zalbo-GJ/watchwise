@@ -167,3 +167,28 @@ test("shuffle passes every key used so far as skip", async () => {
   expect(calls[0].count).toBe(10);
   expect([...calls[0].skip].sort()).toEqual(["movie_11", "movie_12"]);
 });
+
+test("three same-genre rejections rebuild the pool with the genre blocked and reset skip", async () => {
+  takePicks.mockResolvedValueOnce({
+    picks: [mkPick(11, "Alpha"), mkPick(12, "Beta"), mkPick(13, "Gamma")],
+    used: new Set(["movie_11", "movie_12", "movie_13"]),
+  });
+  renderAt("/recommend?seeds=movie:603&mood=edge");
+  await screen.findByText("Alpha");
+  const calls = [];
+  takePicks.mockImplementation(
+    handOut([[14, "Delta"], [15, "Eps"], [16, "Zeta"]], calls)
+  );
+  clickNotThis("Alpha");
+  await screen.findByText("Delta");
+  clickNotThis("Beta");
+  await screen.findByText("Eps");
+  expect(buildPool).toHaveBeenCalledTimes(1);
+  clickNotThis("Gamma");
+  await screen.findByText("Zeta");
+  expect(buildPool).toHaveBeenCalledTimes(2);
+  expect(buildPool.mock.calls[1][0].extraBlockedGenres).toContain(28);
+  expect([...calls[2].skip].sort()).toEqual(
+    ["movie_11", "movie_12", "movie_13", "movie_14", "movie_15"]
+  );
+});
