@@ -225,4 +225,15 @@ describe("takePicks", () => {
     expect(picks.map((p) => p.id)).toEqual([pool[2].id, pool[3].id]);
     expect(api.getDetails).toHaveBeenCalledTimes(2);
   });
+
+  it("skips a candidate whose details fail and keeps pool order", async () => {
+    const pool = many(3);
+    api.getDetails.mockImplementation(async (t, id) => {
+      if (id === pool[1].id) throw new TmdbError("x", 500);
+      return details(90);
+    });
+    const { picks, used } = await takePicks(pool, opts);
+    expect(picks.map((p) => p.id)).toEqual([pool[0].id, pool[2].id]);
+    expect(used.size).toBe(3);
+  });
 });
