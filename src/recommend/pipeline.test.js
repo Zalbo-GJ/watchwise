@@ -114,4 +114,18 @@ describe("buildPool", () => {
     expect(api.searchKeywordId).toHaveBeenCalledWith("horror");
     expect(api.discover.mock.calls[0][1].with_keywords).toBe("42");
   });
+
+  it("skips seeds of an excluded type and dedupes seeds", async () => {
+    const tvSeed = mk({ mediaType: "tv" });
+    api.getRecommendations.mockResolvedValue(many(6));
+    await buildPool({
+      ...base,
+      seeds: [
+        { title: seedA, weight: 1 },
+        { title: seedA, weight: 1 },
+        { title: tvSeed, weight: 1 },
+      ],
+    });
+    expect(api.getRecommendations).toHaveBeenCalledTimes(2); // pages 1+2, one seed
+  });
 });
