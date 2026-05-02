@@ -128,4 +128,19 @@ describe("buildPool", () => {
     });
     expect(api.getRecommendations).toHaveBeenCalledTimes(2); // pages 1+2, one seed
   });
+
+  it("one seed failing still returns a pool", async () => {
+    api.getRecommendations.mockImplementation(async (t, id, page) => {
+      if (id === seedA.id) throw new TmdbError("boom", 500);
+      return page === 1 ? many(6) : [];
+    });
+    const pool = await buildPool({
+      ...base,
+      seeds: [
+        { title: seedA, weight: 1 },
+        { title: seedB, weight: 1 },
+      ],
+    });
+    expect(pool.length).toBe(6);
+  });
 });
