@@ -26,3 +26,9 @@ test("rankTogether filters by type", () => {
   const out = rankTogether({ mine: [{ key: "movie_1", weight: 1 }], theirs: [], recsBySeed, exclude: new Set(), type: "tv" });
   expect(out.map((r) => r.title.id)).toEqual([11]);
 });
+
+test("parseFriend reads links and ids", () => {
+  expect(parseFriend("http://localhost:3010/#/u/AbC123xyz")).toBe("AbC123xyz");
+  expect(parseFriend("  AbC123xyz ")).toBe("AbC123xyz");
+  expect(parseFriend("not a link!")).toBeNull();
+});
