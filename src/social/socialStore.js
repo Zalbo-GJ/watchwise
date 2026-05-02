@@ -72,3 +72,52 @@ const fromListDoc = (snap) => {
     updatedAt: d.updatedAt && d.updatedAt.toDate ? d.updatedAt.toDate() : null,
   };
 };
+
+export function subscribeLists(uid, cb, onError) {
+  return onSnapshot(
+    query(collection(db, "lists"), where("ownerUid", "==", uid)),
+    (snap) => cb(snap.docs.map(fromListDoc)),
+    onError,
+  );
+}
+
+export async function createList(uid, ownerName, { name, description = "", items = [], isPublic = false }) {
+  const ref = await addDoc(collection(db, "lists"), {
+    ownerUid: uid,
+    ownerName: ownerName || "",
+    name,
+    description,
+    public: isPublic,
+    items,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export function updateList(id, partial) {
+  return updateDoc(doc(db, "lists", id), { ...partial, updatedAt: serverTimestamp() });
+}
+
+export const deleteList = (id) => deleteDoc(doc(db, "lists", id));
+
+// Resolves to null when the list is private, missing or unreadable.
+export async function getList(id) {
+  try {
+    const snap = await getDoc(doc(db, "lists", id));
+    return snap.exists() ? fromListDoc(snap) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export async function getPublicLists(uid) {
+  try {
+    const snap = await getDocs(
+      query(collection(db, "lists"), where("ownerUid", "==", uid), where("public", "==", true)),
+    );
+    return snap.docs.map(fromListDoc);
+  } catch (e) {
+    return [];
+  }
+}
