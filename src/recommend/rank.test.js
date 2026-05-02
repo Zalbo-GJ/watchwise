@@ -128,3 +128,9 @@ test("block list uses the candidate's own mediaType", () => {
   });
   expect(out).toHaveLength(1);
 });
+
+test("tv vote floor is 100, movie floor is 200", () => {
+  expect(passesThresholds(mk({ mediaType: "tv", voteCount: 150 }))).toBe(true);
+  expect(passesThresholds(mk({ mediaType: "movie", voteCount: 150 }))).toBe(false);
+  expect(passesThresholds(mk({ voteAverage: 6.3, voteCount: 200 }))).toBe(true);
+});
