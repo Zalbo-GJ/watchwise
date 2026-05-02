@@ -111,3 +111,42 @@ export async function buildPool({
   ranked = rank(discovered);
   return ranked;
 }
+
+function passesTime(pick, time) {
+  if (time !== "short") return true;
+  if (pick.runtime == null) return false;
+  return pick.runtime <= (pick.mediaType === "movie" ? SHORT_MOVIE : SHORT_TV);
+}
+
+function passesProviders(pick, selected) {
+  if (!selected || selected.length === 0) return true;
+  return pick.providers.some((p) => selected.includes(p.id));
+}
+
+export async function takePicks(pool, { time, providers, region, count = 10, skip }) {
+  const picks = [];
+  const used = new Set();
+  const candidates = pool.filter((c) => !skip.has(titleKey(c)));
+
+  for (let i = 0; i < candidates.length && picks.length < count; i += BATCH) {
+    const batch = candidates.slice(i, i + BATCH);
+    const results = await Promise.allSettled(
+      batch.map((c) => getDetails(c.mediaType, c.id))
+    );
+    for (let j = 0; j < batch.length; j++) {
+      const c = batch[j];
+      if (picks.length >= count) break; // surplus stays unused for later shuffles
+      used.add(titleKey(c));
+      if (results[j].status !== "fulfilled") continue;
+      const d = results[j].value;
+      const pick = {
+        ...c,
+        providers: pickProviders(d["watch/providers"], region),
+        trailerKey: pickTrailer(d.videos),
+        runtime: pickRuntimeMinutes(d, c.mediaType),
+      };
+      if (passesTime(pick, time) && passesProviders(pick, providers)) picks.push(pick);
+    }
+  }
+  return { picks, used };
+}
