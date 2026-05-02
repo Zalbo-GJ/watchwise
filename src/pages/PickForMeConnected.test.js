@@ -82,3 +82,12 @@ test("＋ Shelf sets status want", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "＋ Shelf" }));
   expect(shelf.setStatus).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }), "want");
 });
+
+test("signed out, ＋ Shelf saves to the guest shelf", async () => {
+  useAuth.mockReturnValue({ user: null, loading: false, signIn });
+  shelf = mkShelf({ entries: new Map(), dismissed: new Set(), profile: null });
+  renderIt();
+  await userEvent.click(await screen.findByRole("button", { name: "＋ Shelf" }));
+  expect(shelf.setStatus).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }), "want");
+  expect(signIn).not.toHaveBeenCalled();
+});
