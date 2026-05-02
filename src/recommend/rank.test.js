@@ -59,3 +59,20 @@ test("title in two seeds' recs outranks title in one", () => {
   expect(out[0].id).toBe(A.id);
   expect(out[0].score - out[1].score).toBe(3);
 });
+
+test("reason is the heaviest seed", () => {
+  const s1 = mk();
+  const s2 = mk();
+  const X = mk();
+  const out = run({
+    seeds: [
+      { title: s1, weight: 0.6 },
+      { title: s2, weight: 1.0 },
+    ],
+    recsBySeed: new Map([
+      [titleKey(s1), [X]],
+      [titleKey(s2), [X]],
+    ]),
+  });
+  expect(out[0].reason).toEqual({ kind: "seed", seed: s2 });
+});
