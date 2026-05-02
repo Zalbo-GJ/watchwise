@@ -1,0 +1,60 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import PickForMe from "./PickForMe";
+import { buildPool, takePicks } from "../recommend/pipeline";
+import { getDetails, getProviderList, searchMulti } from "../api/tmdb";
+
+jest.mock("../recommend/pipeline", () => ({
+  buildPool: jest.fn(),
+  takePicks: jest.fn(),
+}));
+jest.mock("../api/tmdb", () => ({
+  ...jest.requireActual("../api/tmdb"),
+  searchMulti: jest.fn(),
+  getDetails: jest.fn(),
+  getProviderList: jest.fn(),
+}));
+
+const matrix = { title: "The Matrix", poster_path: "/m.jpg", release_date: "1999-03-31" };
+const rawFor = (id) => ({ id, ...matrix });
+
+const matrixTitle = {
+  mediaType: "movie", id: 603, title: "The Matrix", year: "1999",
+  posterPath: null, backdropPath: null, voteAverage: 8, voteCount: 9000,
+  genreIds: [28], overview: "",
+};
+
+const mkPick = (id, name) => ({
+  mediaType: "movie", id, title: name, year: "2000", posterPath: null,
+  backdropPath: null, voteAverage: 7.5, voteCount: 1000, genreIds: [28],
+  overview: "", score: 10, reason: { kind: "seed", seed: matrixTitle },
+  providers: [], trailerKey: null, runtime: 100,
+});
+
+const renderAt = (url) =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <PickForMe />
+    </MemoryRouter>
+  );
+
+beforeEach(() => {
+  searchMulti.mockResolvedValue([]);
+  getProviderList.mockResolvedValue([]);
+  getDetails.mockImplementation(async (type, id) => rawFor(id));
+  buildPool.mockResolvedValue([{ id: 1 }]);
+  takePicks.mockResolvedValue({
+    picks: [mkPick(11, "Alpha"), mkPick(12, "Beta")],
+    used: new Set(["movie_11", "movie_12"]),
+  });
+});
+
+test("shared URL runs the search on load", async () => {
+  renderAt("/recommend?seeds=movie:603&mood=edge");
+  expect(
+    (await screen.findAllByText("Because you liked The Matrix")).length
+  ).toBeGreaterThan(0);
+  expect(buildPool).toHaveBeenCalledTimes(1);
+  expect(buildPool.mock.calls[0][0].moodIds).toEqual(["edge"]);
+});
