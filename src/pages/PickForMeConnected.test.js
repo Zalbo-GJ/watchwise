@@ -104,3 +104,15 @@ test("changing a provider updates the profile", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Netflix" }));
   await waitFor(() => expect(shelf.updateProfile).toHaveBeenCalledWith({ providers: [] }));
 });
+
+test("toggling a provider from a shared link does not overwrite the profile", async () => {
+  render(
+    <MemoryRouter initialEntries={[`${URL}&providers=8`]}>
+      <PickForMeConnected />
+    </MemoryRouter>,
+  );
+  await screen.findByText("Alpha", { exact: false });
+  await userEvent.click(await screen.findByRole("button", { name: "Netflix" }));
+  expect(screen.getByRole("button", { name: "Netflix" })).toHaveAttribute("aria-pressed", "false");
+  expect(shelf.updateProfile).not.toHaveBeenCalled();
+});
