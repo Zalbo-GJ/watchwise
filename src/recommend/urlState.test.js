@@ -20,3 +20,14 @@ test("encodes the documented example shape", () => {
     "seeds=movie:603,tv:1399&mood=feelgood,edge&type=either&time=any&providers=8,9"
   );
 });
+
+test("omits seeds, mood and providers when empty", () => {
+  const empty = {
+    seeds: [],
+    moods: [],
+    type: "movie",
+    time: "short",
+    providers: [],
+  };
+  expect(encodeRecState(empty)).toBe("type=movie&time=short");
+});
