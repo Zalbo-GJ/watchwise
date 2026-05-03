@@ -51,3 +51,8 @@ test("sanitizes garbage", () => {
     providers: [8],
   });
 });
+
+test("caps seeds at 5", () => {
+  const nine = Array.from({ length: 9 }, (_, i) => `movie:${i + 1}`).join(",");
+  expect(decodeRecState(`seeds=${nine}`).seeds).toHaveLength(5);
+});
