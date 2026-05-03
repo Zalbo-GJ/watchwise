@@ -14,3 +14,9 @@ const full = {
 test("round-trips a full state", () => {
   expect(decodeRecState(encodeRecState(full))).toEqual(full);
 });
+
+test("encodes the documented example shape", () => {
+  expect(encodeRecState(full)).toBe(
+    "seeds=movie:603,tv:1399&mood=feelgood,edge&type=either&time=any&providers=8,9"
+  );
+});
