@@ -31,3 +31,9 @@ test("omits seeds, mood and providers when empty", () => {
   };
   expect(encodeRecState(empty)).toBe("type=movie&time=short");
 });
+
+test("accepts a search string with or without a leading '?'", () => {
+  const query = encodeRecState(full);
+  expect(decodeRecState(`?${query}`)).toEqual(full);
+  expect(decodeRecState(query)).toEqual(full);
+});
