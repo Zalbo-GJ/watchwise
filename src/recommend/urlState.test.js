@@ -37,3 +37,17 @@ test("accepts a search string with or without a leading '?'", () => {
   expect(decodeRecState(`?${query}`)).toEqual(full);
   expect(decodeRecState(query)).toEqual(full);
 });
+
+test("sanitizes garbage", () => {
+  expect(
+    decodeRecState(
+      "seeds=movie:abc,foo:1,tv:-3,movie:5,movie:5&mood=laugh,nope,cry,edge&type=x&time=y&providers=8,z"
+    )
+  ).toEqual({
+    seeds: [{ mediaType: "movie", id: 5 }],
+    moods: ["laugh", "cry"],
+    type: "either",
+    time: "any",
+    providers: [8],
+  });
+});
