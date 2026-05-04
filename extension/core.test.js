@@ -80,3 +80,8 @@ test("onClues parses candidates with injected parser; no show keeps null", () =>
   s = onClues(newTabState(), { site: "a.com", candidates: ["y"] }, parse);
   assert.equal(s.clues, null);
 });
+
+test("kind is movie without season and episode", () => {
+  const s = onClues(newTabState(), { site: "a.com", parsed: { show: "Heat", season: null, episode: null, year: 1995 } });
+  assert.equal(s.clues.kind, "movie");
+});
