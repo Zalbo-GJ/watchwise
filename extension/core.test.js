@@ -34,3 +34,8 @@ test("jump from 10 s to 2200 s does not fire", () => {
   assert.equal(r.event, undefined);
   assert.ok(r.tabState.playedSeconds < 1200);
 });
+
+test("120 s video never fires", () => {
+  const { events } = play(newTabState(), "k", 0, 120, 120);
+  assert.equal(events.length, 0);
+});
