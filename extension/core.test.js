@@ -39,3 +39,14 @@ test("120 s video never fires", () => {
   const { events } = play(newTabState(), "k", 0, 120, 120);
   assert.equal(events.length, 0);
 });
+
+test("onClues with a new episode resets and the next episode can fire", () => {
+  let s = onClues(newTabState(), clues(2, 3));
+  let r = play(s, "k", 0, 2400, 2400);
+  assert.equal(r.events.length, 1);
+  s = onClues(r.state, clues(2, 4));
+  assert.equal(s.fired, false);
+  assert.equal(s.playedSeconds, 0);
+  r = play(s, "k", 0, 2400, 2400);
+  assert.equal(r.events.length, 1);
+});
