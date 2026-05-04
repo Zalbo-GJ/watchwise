@@ -58,3 +58,10 @@ test("onClues with same episode keeps state", () => {
   s = onClues(s, clues(2, 3));
   assert.equal(s.playedSeconds, before);
 });
+
+test("new key resets progress", () => {
+  let s = play(newTabState(), "a", 0, 400, 2400).state;
+  s = onProgress(s, { key: "b", currentTime: 1, duration: 2400 }, 0).tabState;
+  assert.equal(s.key, "b");
+  assert.equal(s.playedSeconds, 0);
+});
