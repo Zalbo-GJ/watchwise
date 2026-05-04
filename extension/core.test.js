@@ -65,3 +65,10 @@ test("new key resets progress", () => {
   assert.equal(s.key, "b");
   assert.equal(s.playedSeconds, 0);
 });
+
+test("state survives JSON round trip mid-video", () => {
+  let s = play(newTabState(), "k", 0, 1000, 2400).state;
+  s = JSON.parse(JSON.stringify(s));
+  const r = play(s, "k", 1004, 2400, 2400);
+  assert.equal(r.events.length, 1);
+});
