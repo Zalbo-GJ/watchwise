@@ -56,3 +56,10 @@ test("caps seeds at 5", () => {
   const nine = Array.from({ length: 9 }, (_, i) => `movie:${i + 1}`).join(",");
   expect(decodeRecState(`seeds=${nine}`).seeds).toHaveLength(5);
 });
+
+test("dedupes moods before keeping the first 2 known ones", () => {
+  expect(decodeRecState("mood=laugh,laugh,cry,edge").moods).toEqual([
+    "laugh",
+    "cry",
+  ]);
+});
