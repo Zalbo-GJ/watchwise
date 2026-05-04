@@ -228,3 +228,75 @@ export function dropUnqueueable(queue) {
   const kept = list.filter(queueable);
   return kept.length === list.length ? queue : kept;
 }
+
+// A "No" on the card, remembered per detection on the tab, so the Netflix
+// auto-save at 85% doesn't save it anyway.
+const DECLINED_MAX = 20;
+export function isDeclined(tabState, d) {
+  return Boolean(tabState && Array.isArray(tabState.declined) && d && tabState.declined.includes(dedupeKey(d)));
+}
+
+export function markDeclined(tabState, d) {
+  const list = (tabState && Array.isArray(tabState.declined)) ? tabState.declined : [];
+  const key = dedupeKey(d);
+  if (list.includes(key)) return tabState;
+  return { ...tabState, declined: [...list, key].slice(-DECLINED_MAX) };
+}
+
+// What the toolbar badge, hover title and toasts show for a tab. Cheap: it runs
+// on every progress message.
+export function statusLabel(d) {
+  if (d.episode == null) return d.show;
+  return `${d.show} · ${d.season == null ? "" : `S${d.season} `}E${d.episode}`;
+}
+
+// Same key as dedupe/declined; for clues or a detection. `toasted` and `logged.key` hold it.
+export function detectionKeyOf(d) {
+  return dedupeKey(d);
+}
+
+export function tabStatus(tabState, recent) {
+  const c = tabState && tabState.clues;
+  if (!c) return { state: "none", percent: 0, label: "" };
+  const label = statusLabel(c);
+  const lg = tabState.logged;
+  const id = lg && lg.key === dedupeKey(c) ? lg.id : null;
+  if (id) {
+    const saved = (recent || []).some((r) => r.id === id && r.result === "saved");
+    return { state: saved ? "saved" : "logged", percent: 0, label };
+  }
+  if (c.kind === "episode" && c.season == null) return { state: "needs", percent: 0, label };
+  const total = WATCHED_AT * (tabState.duration || 0);
+  const percent = total > 0 ? Math.round(Math.min((tabState.lastTime || 0) / total, 1) * 100) : 0;
+  return { state: "tracking", percent, label };
+}
+
+const BADGE_BLUE = "#3B82F6";
+const BADGE_AMBER = "#F59E0B";
+const BADGE_GREEN = "#22C55E";
+
+export function badgeFor(status) {
+  const { state, percent, label } = status;
+  if (state === "tracking") return { text: `${percent}%`, color: BADGE_BLUE, title: `Tracking ${label} — ${percent}%` };
+  if (state === "needs") return { text: "?", color: BADGE_AMBER, title: `${label} — set the season` };
+  if (state === "logged") return { text: "✓", color: BADGE_GREEN, title: `Logged ${label} — saves when Watchwise is open` };
+  if (state === "saved") return { text: "✓", color: BADGE_GREEN, title: "Saved to Watchwise" };
+  return { text: "", color: BADGE_BLUE, title: "Watchwise" };
+}
+
+export const GLOBAL_PURPLE = "#7c3aed";
+
+// The toolbar badge when no tab-specific state claims it: how many detections wait to sync.
+export function globalBadge(queued, backedOff) {
+  if (!(queued > 0)) return { text: "", color: GLOBAL_PURPLE, title: "Watchwise" };
+  return {
+    text: queued > 99 ? "99+" : String(queued),
+    color: GLOBAL_PURPLE,
+    title: backedOff ? "Waiting \u2014 start Watchwise to sync" : `${queued} waiting to sync`,
+  };
+}
+
+// --- Background-tab sync ---
+// When items wait in the queue and no Watchwise tab is open, the worker opens the app
+// in an inactive tab, the bridge drains the queue, and the tab is closed again.
+export const SYNC_DEBOUNCE_MS = 15000; // back-to-back logs share one tab
