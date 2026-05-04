@@ -120,3 +120,9 @@ test("ack moves item to recent and trims to 20", () => {
   assert.ok(state.recent[0].ackedAt);
   assert.deepEqual(ack(state, "zzz", "saved"), state);
 });
+
+// Fix round 1
+test("1x playback with 2 s and 5.2 s steps fires", () => {
+  assert.equal(play(newTabState(), "k", 0, 2400, 2400, 2).events.length, 1);
+  assert.equal(play(newTabState(), "k", 0, 2400, 2400, 5.2).events.length, 1);
+});
