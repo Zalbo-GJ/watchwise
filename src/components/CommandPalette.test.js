@@ -1,0 +1,30 @@
+import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import CommandPalette from "./CommandPalette";
+
+jest.mock("../api/tmdb", () => ({
+  img: () => null,
+  searchMulti: jest.fn(() => Promise.resolve([])),
+}));
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>;
+}
+
+const setup = () =>
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <Routes><Route path="*" element={<Where />} /></Routes>
+      <CommandPalette />
+    </MemoryRouter>,
+  );
+
+test("Ctrl+K opens the palette and Enter goes to the filtered page", () => {
+  setup();
+  fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+  const input = screen.getByRole("combobox");
+  fireEvent.change(input, { target: { value: "stats" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(screen.getByTestId("where")).toHaveTextContent("/stats");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
