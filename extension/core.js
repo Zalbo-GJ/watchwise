@@ -300,3 +300,98 @@ export function globalBadge(queued, backedOff) {
 // When items wait in the queue and no Watchwise tab is open, the worker opens the app
 // in an inactive tab, the bridge drains the queue, and the tab is closed again.
 export const SYNC_DEBOUNCE_MS = 15000; // back-to-back logs share one tab
+export const SYNC_READY_MS = 30000; // no ready/ack by then: the app is down
+export const SYNC_MAX_MS = 90000; // hard close
+export const SYNC_BACKOFF_MS = 1800000; // after a failure, wait 30 min (or for the user)
+export const SYNC_STALE_MS = 120000; // still queued 2 min after a change, even with an app tab
+
+export function newSyncState() {
+  return { tabId: null, openedAt: 0, readyAt: 0, adopted: false, backoffUntil: 0, lastQueueChange: 0, queued: 0, pendingAt: 0 };
+}
+
+// Pure state machine. Extra state fields: `queued` (last known count) and `pendingAt`
+// (when the next open is due; 0 = none). A `tick` may carry the worker's current
+// `appTabLive` / `bgSync`. Returns the same state object when nothing changed.
+export function syncPlan(state, event, now) {
+  const s0 = { ...newSyncState(), ...(state || {}) };
+  const hasTab = s0.tabId != null;
+  const forget = (s) => ({ ...s, tabId: null, openedAt: 0, readyAt: 0 });
+  // Next open no sooner than `at`, and never before the back-off ends.
+  const pend = (s, at) => {
+    const when = Math.max(at, s.backoffUntil || 0);
+    return { state: { ...s, pendingAt: when }, actions: [{ do: "schedule", at: when }] };
+  };
+  const backOff = (s) => {
+    const closed = s.tabId != null ? [{ do: "close", tabId: s.tabId }] : [];
+    const next = { ...forget(s), backoffUntil: now + SYNC_BACKOFF_MS, pendingAt: 0 };
+    if (!(next.queued > 0)) return { state: next, actions: closed };
+    const p = pend(next, next.backoffUntil);
+    return { state: p.state, actions: [...closed, ...p.actions] };
+  };
+  const same = { state, actions: [] };
+
+  switch (event && event.type) {
+    case "queueChanged": {
+      const s = { ...s0, queued: event.queued, lastQueueChange: now };
+      if (hasTab) {
+        // Emptied without an ack (e.g. a purge): nothing left for the ready tab to do.
+        if (s.readyAt && !(event.queued > 0)) return { state: forget(s), actions: [{ do: "close", tabId: s0.tabId }] };
+        return { state: s, actions: [] }; // one tab at a time; its checks are scheduled
+      }
+      if (!event.bgSync || !(event.queued > 0)) return { state: { ...s, pendingAt: 0 }, actions: [] };
+      return pend(s, now + (event.appTabLive ? SYNC_STALE_MS : SYNC_DEBOUNCE_MS));
+    }
+    case "tick": {
+      if (hasTab) {
+        if (!s0.readyAt && now >= s0.openedAt + SYNC_READY_MS) return backOff(s0);
+        if (now >= s0.openedAt + SYNC_MAX_MS) {
+          const closed = { do: "close", tabId: s0.tabId };
+          if (!(s0.queued > 0)) return { state: forget(s0), actions: [closed] };
+          // Items left: one retry in 30 min (not a back-off: the app was up).
+          const p = pend(forget(s0), now + SYNC_BACKOFF_MS);
+          return { state: p.state, actions: [closed, ...p.actions] };
+        }
+        return { state, actions: [{ do: "schedule", at: s0.openedAt + (s0.readyAt ? SYNC_MAX_MS : SYNC_READY_MS) }] };
+      }
+      if (!s0.pendingAt) return same;
+      if (event.bgSync === false || !(s0.queued > 0)) return { state: { ...s0, pendingAt: 0 }, actions: [] };
+      if (now < s0.pendingAt) return { state, actions: [{ do: "schedule", at: s0.pendingAt }] }; // early alarm
+      if (event.appTabLive && now < s0.lastQueueChange + SYNC_STALE_MS) return pend(s0, s0.lastQueueChange + SYNC_STALE_MS);
+      return { state: { ...s0, pendingAt: 0 }, actions: [{ do: "open" }] };
+    }
+    case "opened":
+      return {
+        state: { ...s0, tabId: event.tabId, openedAt: now, readyAt: 0, adopted: false, pendingAt: 0 },
+        actions: [{ do: "schedule", at: now + SYNC_READY_MS }],
+      };
+    case "ready":
+      if (!hasTab || s0.readyAt) return same;
+      return { state: { ...s0, readyAt: now }, actions: [{ do: "schedule", at: s0.openedAt + SYNC_MAX_MS }] };
+    case "acked": {
+      const s = { ...s0, queued: event.queued };
+      if (!hasTab) return { state: s, actions: [] };
+      if (!(event.queued > 0)) return { state: forget(s), actions: [{ do: "close", tabId: s0.tabId }] };
+      return s.readyAt ? { state: s, actions: [] } : { state: { ...s, readyAt: now }, actions: [{ do: "schedule", at: s0.openedAt + SYNC_MAX_MS }] };
+    }
+    case "activated":
+      // The user switched to it: it's theirs now. Forget it and never close it.
+      if (!hasTab || event.tabId !== s0.tabId) return same;
+      return { state: { ...forget(s0), adopted: true }, actions: [] };
+    case "closed":
+      if (!hasTab || event.tabId !== s0.tabId) return same;
+      return { state: forget(s0), actions: [] };
+    case "navError":
+      // tabId null = tabs.create threw (no tab to match).
+      if ((event.tabId ?? null) !== s0.tabId) return same;
+      return backOff(s0);
+    case "userAppTab": {
+      if (!s0.backoffUntil) return same;
+      const s = { ...s0, backoffUntil: 0 };
+      // The user's own tab drains the queue; re-check later in case it doesn't.
+      if (!hasTab && s.queued > 0 && s.pendingAt) return pend({ ...s, pendingAt: 0 }, now + SYNC_STALE_MS);
+      return { state: s, actions: [] };
+    }
+    default:
+      return same;
+  }
+}
