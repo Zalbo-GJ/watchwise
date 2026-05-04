@@ -35,3 +35,14 @@ test("Escape closes the palette", () => {
   fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
+
+test("single-key shortcuts navigate, but not while typing", () => {
+  setup();
+  fireEvent.keyDown(window, { key: "s" });
+  expect(screen.getByTestId("where")).toHaveTextContent("/shelf");
+  const field = document.createElement("input");
+  document.body.appendChild(field);
+  fireEvent.keyDown(field, { key: "p" });
+  expect(screen.getByTestId("where")).toHaveTextContent("/shelf");
+  field.remove();
+});
