@@ -395,3 +395,58 @@ export function syncPlan(state, event, now) {
       return same;
   }
 }
+
+// "Add to watchlist" from any page: what the right-click points at, or null.
+const clean = (t) => String(t ?? "").replace(/[\u200E\u200F]/g, "").replace(/\s+/g, " ").trim();
+
+function fromUrl(url, title) {
+  const u = String(url || "");
+  const t = clean(title);
+  let m = u.match(/themoviedb\.org\/(movie|tv)\/(\d+)/);
+  if (m) {
+    const out = { show: t.split(/ [—-] | \(/)[0].trim(), tmdbId: Number(m[2]), mediaType: m[1], kind: m[1] === "tv" ? "episode" : "movie" };
+    return out;
+  }
+  m = u.match(/imdb\.com\/title\/(tt\d+)/);
+  if (m) {
+    const head = t.replace(/\s+-\s+IMDb.*$/i, "");
+    const p = head.match(/^(.*?)\s*\(([^)]*?)(\d{4})[^)]*\)/);
+    const out = { show: (p ? p[1] : head).trim() };
+    if (p) out.year = Number(p[3]);
+    out.imdbId = m[1];
+    if (p && /series/i.test(p[2])) Object.assign(out, { kind: "episode", mediaType: "tv" });
+    else out.kind = "movie";
+    return out;
+  }
+  if (/letterboxd\.com\/film\/[^/?#]+/.test(u)) {
+    const p = t.match(/^(.*?)\s*\((\d{4})\)/);
+    const out = { show: (p ? p[1] : t.replace(/\s+(directed by|•).*$/i, "")).trim() };
+    if (p) out.year = Number(p[2]);
+    out.kind = "movie";
+    return out;
+  }
+  return null;
+}
+
+export function watchlistTarget({ url, title, selectionText, linkUrl, linkText } = {}) {
+  const hit = (linkUrl && fromUrl(linkUrl, linkText)) || (!linkUrl && fromUrl(url, title)) || null;
+  if (hit && (hit.show || hit.tmdbId != null || hit.imdbId)) return hit;
+  const sel = clean(selectionText);
+  if (!sel) return null;
+  const m = sel.match(/^(.*?)\s*\((\d{4})\)\s*$/);
+  const name = (m ? m[1] : sel).trim();
+  if (!name) return null;
+  return m ? { show: name, year: Number(m[2]), kind: "movie" } : { show: name, kind: "movie" };
+}
+
+const wantKey = (w) => ["want", w.tmdbId ?? "", w.imdbId ?? "", String(w.show ?? "").toLowerCase(), w.year ?? ""].join("|");
+
+// Queue a want unless one for the same title is queued or was synced in the last 12 h.
+export function addWant(queue, recent, target, now, makeId = () => crypto.randomUUID()) {
+  const list = Array.isArray(queue) ? queue : [];
+  const item = { id: makeId(), action: "want", site: "watchlist", confirmed: true, watchedAt: new Date(now).toISOString(), ...target };
+  const key = wantKey(item);
+  const near = (q) => q.action === "want" && wantKey(q) === key && Math.abs(now - Date.parse(q.watchedAt)) < DEDUPE_MS;
+  if (list.some(near) || (recent || []).some(near)) return { queue: list, item, added: false };
+  return { queue: [...list, item], item, added: true };
+}
