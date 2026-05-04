@@ -63,3 +63,7 @@ test("dedupes moods before keeping the first 2 known ones", () => {
     "cry",
   ]);
 });
+
+test("dedupes providers and keeps their order", () => {
+  expect(decodeRecState("providers=9,8,9,8").providers).toEqual([9, 8]);
+});
