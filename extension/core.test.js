@@ -26,3 +26,11 @@ test("steady playback of 2400 s fires threshold once at >= 2040 s", () => {
   assert.equal(events.length, 1);
   assert.ok(events[0].t >= 2040);
 });
+
+test("jump from 10 s to 2200 s does not fire", () => {
+  let s = newTabState();
+  s = onProgress(s, { key: "k", currentTime: 10, duration: 2400 }, 0).tabState;
+  const r = onProgress(s, { key: "k", currentTime: 2200, duration: 2400 }, 0);
+  assert.equal(r.event, undefined);
+  assert.ok(r.tabState.playedSeconds < 1200);
+});
