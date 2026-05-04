@@ -450,3 +450,79 @@ export function addWant(queue, recent, target, now, makeId = () => crypto.random
   if (list.some(near) || (recent || []).some(near)) return { queue: list, item, added: false };
   return { queue: [...list, item], item, added: true };
 }
+
+// ---- history ("This week" line) ----
+const HISTORY_DAYS = 60;
+
+export function recordHistory(history, d, now) {
+  const list = Array.isArray(history) ? history : [];
+  const cutoff = now - HISTORY_DAYS * 86400000;
+  const kept = list.filter((r) => r && Date.parse(r.at) >= cutoff);
+  if (!d || (d.action && d.action !== "watched")) return kept;
+  return [...kept, { id: d.id, at: d.watchedAt, kind: d.kind }];
+}
+
+export function forgetHistory(history, id) {
+  return (Array.isArray(history) ? history : []).filter((r) => r && r.id !== id);
+}
+
+const dayStart = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+
+export function weekSummary(history, now) {
+  const rows = (Array.isArray(history) ? history : []).filter((r) => r && Number.isFinite(Date.parse(r.at)));
+  const today = dayStart(now);
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+  let episodes = 0;
+  let movies = 0;
+  const days = new Set();
+  for (const r of rows) {
+    const t = Date.parse(r.at);
+    const d = dayStart(t);
+    days.add(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
+    if (t >= monday.getTime() && t <= now) {
+      if (r.kind === "movie") movies++;
+      else episodes++;
+    }
+  }
+  const has = (d) => days.has(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`);
+  let cur = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (has(today) ? 0 : 1));
+  let streak = 0;
+  while (has(cur)) {
+    streak++;
+    cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - 1);
+  }
+  return { episodes, movies, streak };
+}
+
+export function weekText(sum) {
+  const parts = [];
+  if (sum.episodes) parts.push(`${sum.episodes} episode${sum.episodes === 1 ? "" : "s"}`);
+  if (sum.movies) parts.push(`${sum.movies} movie${sum.movies === 1 ? "" : "s"}`);
+  if (sum.streak) parts.push(`${sum.streak}-day streak`);
+  return parts.length ? `This week: ${parts.join(" · ")}` : "";
+}
+
+// New-episode alerts. `today` is the local "YYYY-MM-DD". An item is due once it has aired and
+// hasn't been notified; `notified` maps "tmdbId:season:episode" to the date it was notified and
+// forgets entries after 60 days.
+const ALERT_DAYS = 60;
+const STALE_DAYS = 7; // older than this is marked notified but not shown (no stale bursts on first sync)
+
+export function dueAlerts(upcoming, notified, today) {
+  const cutoff = Date.parse(today) - ALERT_DAYS * 86400000;
+  const kept = {};
+  for (const [k, v] of Object.entries(notified && typeof notified === "object" ? notified : {})) {
+    const t = Date.parse(v);
+    if (Number.isFinite(t) && t >= cutoff) kept[k] = v;
+  }
+  const staleBefore = Date.parse(today) - STALE_DAYS * 86400000;
+  const due = [];
+  for (const it of Array.isArray(upcoming) ? upcoming : []) {
+    if (!it || typeof it.airDate !== "string" || it.airDate > today) continue;
+    const key = `${it.tmdbId}:${it.season}:${it.episode}`;
+    if (kept[key]) continue;
+    kept[key] = today;
+    if (Date.parse(it.airDate) >= staleBefore) due.push(it);
+  }
+  return { due, notified: kept };
+}
