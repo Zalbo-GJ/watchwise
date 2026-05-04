@@ -157,3 +157,74 @@ export function rateItem(queue, recent, id, rating, now, makeId = () => crypto.r
   item.watchedAt = new Date(now).toISOString();
   return { queue: [...list, item], changed: true };
 }
+
+// Which item a card's rating belongs to: the card's own id, or, when its Yes
+// was deduped against an earlier log, the queued/recent item that won.
+export function resolveRateId(queue, recent, id, detection, now) {
+  const has = (list) => (list || []).some((q) => q.id === id);
+  if (has(queue) || has(recent) || !detection) return id;
+  const live = (recent || []).filter((r) => r.result !== "undone" && r.action !== "rate"); // an undone item or a rate item must not shadow a saved one
+  const tracked = findTracked(queue, live, detection, now);
+  return tracked ? tracked.id : id;
+}
+
+export function siteFromHostname(host) {
+  const h = String(host || "").toLowerCase();
+  return h === "netflix.com" || h.endsWith(".netflix.com") ? "netflix" : h;
+}
+
+const isPosInt = (n) => Number.isInteger(n) && n >= 1;
+
+// The app can't take an episode without a season yet: never queue one.
+export function queueable(d) {
+  if (!d) return false;
+  if (d.action === "want" || d.action === "rate") return true; // action items carry no season
+  return d.kind !== "episode" || (isPosInt(d.season) && isPosInt(d.episode));
+}
+
+// Remembered Netflix seasons. memory: { [normalizedShow]: { season, lastEpisode, updatedAt } }
+export function normalizeShow(show) {
+  return String(show ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+export function rememberSeason(memory, show, season, episode, now = Date.now()) {
+  const key = normalizeShow(show);
+  const mem = memory || {};
+  if (!key || !isPosInt(season)) return mem;
+  const lastEpisode = isPosInt(episode) ? episode : null;
+  const old = mem[key];
+  if (old && old.season === season && old.lastEpisode === lastEpisode) return mem;
+  return { ...mem, [key]: { season, lastEpisode, updatedAt: now } };
+}
+
+export function seasonFor(memory, show, episode) {
+  const m = memory && memory[normalizeShow(show)];
+  if (!m || !isPosInt(m.season)) return null;
+  // E1 after a later episode: the next season has started.
+  if (episode === 1 && m.lastEpisode > 1) return m.season + 1;
+  return m.season;
+}
+
+// Netflix page-reader parse: an S:E read updates the memory; an episode with no
+// season takes the remembered one (marked seasonFrom "memory").
+export function withSeasonMemory(parsed, memory, now = Date.now()) {
+  const mem = memory || {};
+  if (!parsed || !parsed.show || !isPosInt(parsed.episode)) return { parsed, memory: mem };
+  if (isPosInt(parsed.season)) {
+    return { parsed, memory: rememberSeason(mem, parsed.show, parsed.season, parsed.episode, now) };
+  }
+  if (parsed.season != null) return { parsed, memory: mem };
+  const season = seasonFor(mem, parsed.show, parsed.episode);
+  if (season == null) return { parsed, memory: mem };
+  return {
+    parsed: { ...parsed, season, seasonFrom: "memory" },
+    memory: rememberSeason(mem, parsed.show, season, parsed.episode, now),
+  };
+}
+
+// Items an earlier build queued without a season: the app can't take them.
+export function dropUnqueueable(queue) {
+  const list = Array.isArray(queue) ? queue : [];
+  const kept = list.filter(queueable);
+  return kept.length === list.length ? queue : kept;
+}
