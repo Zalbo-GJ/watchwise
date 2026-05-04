@@ -50,3 +50,11 @@ test("onClues with a new episode resets and the next episode can fire", () => {
   r = play(s, "k", 0, 2400, 2400);
   assert.equal(r.events.length, 1);
 });
+
+test("onClues with same episode keeps state", () => {
+  let s = onClues(newTabState(), clues(2, 3));
+  s = play(s, "k", 0, 400, 2400).state;
+  const before = s.playedSeconds;
+  s = onClues(s, clues(2, 3));
+  assert.equal(s.playedSeconds, before);
+});
