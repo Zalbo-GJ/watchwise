@@ -85,3 +85,18 @@ test("kind is movie without season and episode", () => {
   const s = onClues(newTabState(), { site: "a.com", parsed: { show: "Heat", season: null, episode: null, year: 1995 } });
   assert.equal(s.clues.kind, "movie");
 });
+
+test("toDetection builds the web-app shape", () => {
+  let s = onClues(newTabState(), { site: "netflix", ...clues(2, 3) });
+  const d = toDetection(s, Date.UTC(2026, 0, 1), true, () => "id1");
+  assert.deepEqual(d, {
+    id: "id1", site: "netflix", kind: "episode", show: "Breaking Bad",
+    year: null, season: 2, episode: 3, confirmed: true,
+    watchedAt: "2026-01-01T00:00:00.000Z",
+  });
+  s = onClues(newTabState(), { site: "a.com", parsed: { show: "Heat", year: 1995 } });
+  const m = toDetection(s, 0, false, () => "id2");
+  assert.equal(m.kind, "movie");
+  assert.equal("season" in m, false);
+  assert.equal(m.year, 1995);
+});
