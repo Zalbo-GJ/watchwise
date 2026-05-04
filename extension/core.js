@@ -73,3 +73,87 @@ export function onClues(tabState, msg, parse) {
   const base = changed ? { ...resetPlayed(tabState), logged: null, toasted: null, toastSkipped: null, correctingKey: null } : tabState;
   return { ...base, clues };
 }
+
+export function cluesFromMedia(media) {
+  if (!media) return [];
+  const { title, artist, album } = media;
+  const out = [];
+  const prefix = album || artist;
+  if (prefix && title) out.push(`${prefix} ${title}`);
+  if (title) out.push(title);
+  if (album) out.push(album);
+  return out;
+}
+
+export function toDetection(tabState, now, confirmed, makeId = () => crypto.randomUUID()) {
+  const c = tabState.clues;
+  const d = {
+    id: makeId(),
+    site: c.site,
+    kind: c.kind,
+    show: c.show,
+    year: c.year ?? null,
+  };
+  if (c.kind === "episode") {
+    d.season = c.season;
+    d.episode = c.episode;
+    if (c.episodeTitle) d.episodeTitle = c.episodeTitle;
+    if (c.seasonFrom) d.seasonFrom = c.seasonFrom;
+  }
+  d.confirmed = !!confirmed;
+  d.watchedAt = new Date(now).toISOString();
+  return d;
+}
+
+// The episode name only tells season-less episodes apart; with a season it is
+// ignored, so a manual log matches the same episode saved from the player.
+function dedupeKey(d) {
+  const name = d.season == null ? String(d.episodeTitle ?? "").toLowerCase() : "";
+  const key = [d.site, String(d.show).toLowerCase(), d.season ?? "", d.episode ?? "", name].join("|");
+  // Two different picks with the same title and S/E are different items.
+  return d.tmdbId != null ? `${key}|tmdb:${d.tmdbId}` : key;
+}
+
+// Dedupe against both the queue and `recent` (already acked), so a synced
+// item isn't queued again within 12 h of its watchedAt.
+export function alreadyTracked(queue, recent, d, now) {
+  return findTracked(queue, recent, d, now) != null;
+}
+
+// The queued or recent item that makes `d` a dedupe hit, or null.
+export function findTracked(queue, recent, d, now) {
+  const key = dedupeKey(d);
+  const near = (q) => dedupeKey(q) === key && Math.abs(now - Date.parse(q.watchedAt)) < DEDUPE_MS;
+  return (queue || []).find(near) || (recent || []).find(near) || null;
+}
+
+export function enqueue(queue, d, now, recent = []) {
+  return alreadyTracked(queue, recent, d, now) ? queue : [...queue, d];
+}
+
+export function ack(state, id, result, now = Date.now()) {
+  const item = state.queue.find((q) => q.id === id);
+  if (!item) return state;
+  return {
+    queue: state.queue.filter((q) => q.id !== id),
+    recent: [{ ...item, result, ackedAt: new Date(now).toISOString() }, ...state.recent].slice(0, RECENT_MAX),
+  };
+}
+
+// Quick rating from the card. Still queued: set the rating on it. Already
+// acked (and not undone): queue a "rate" item that points at it by `ref`.
+// It copies the fields queueable() and the app's validator need.
+export function rateItem(queue, recent, id, rating, now, makeId = () => crypto.randomUUID()) {
+  const list = Array.isArray(queue) ? queue : [];
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { queue: list, changed: false };
+  if (list.some((q) => q.id === id)) {
+    return { queue: list.map((q) => (q.id === id ? { ...q, rating } : q)), changed: true };
+  }
+  const src = (recent || []).find((r) => r.id === id && r.result !== "undone" && r.action !== "rate");
+  if (!src) return { queue: list, changed: false };
+  const item = { id: makeId(), action: "rate", ref: id, rating, kind: src.kind, show: src.show, site: src.site };
+  for (const k of ["season", "episode", "tmdbId", "mediaType"]) if (src[k] != null) item[k] = src[k];
+  item.confirmed = true;
+  item.watchedAt = new Date(now).toISOString();
+  return { queue: [...list, item], changed: true };
+}
