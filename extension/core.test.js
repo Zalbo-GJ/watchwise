@@ -72,3 +72,11 @@ test("state survives JSON round trip mid-video", () => {
   const r = play(s, "k", 1004, 2400, 2400);
   assert.equal(r.events.length, 1);
 });
+
+test("onClues parses candidates with injected parser; no show keeps null", () => {
+  const parse = (c) => (c[0] === "x" ? { show: "X", season: 1, episode: 2, year: 2020 } : null);
+  let s = onClues(newTabState(), { site: "a.com", candidates: ["x"] }, parse);
+  assert.deepEqual(s.clues, { site: "a.com", source: null, show: "X", season: 1, episode: 2, episodeTitle: null, year: 2020, kind: "episode" });
+  s = onClues(newTabState(), { site: "a.com", candidates: ["y"] }, parse);
+  assert.equal(s.clues, null);
+});
