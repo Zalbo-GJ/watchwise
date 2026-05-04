@@ -67,3 +67,13 @@ test("dedupes moods before keeping the first 2 known ones", () => {
 test("dedupes providers and keeps their order", () => {
   expect(decodeRecState("providers=9,8,9,8").providers).toEqual([9, 8]);
 });
+
+test("returns defaults for an empty search string", () => {
+  expect(decodeRecState("")).toEqual({
+    seeds: [],
+    moods: [],
+    type: "either",
+    time: "any",
+    providers: [],
+  });
+});
