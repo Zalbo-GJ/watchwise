@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  dueAlerts,
+  newTabState, onProgress, onClues, cluesFromMedia, toDetection, enqueue, ack, rateItem, dropUnqueueable, resolveRateId,
+  recordHistory, forgetHistory, weekSummary, weekText,
+} from "./core.js";
+
+const H = 3600 * 1000;
+const clues = (season, episode) => ({
+  parsed: { show: "Breaking Bad", season, episode, year: null },
+});
+
+function play(state, key, from, to, duration, step = 4) {
+  const events = [];
+  for (let t = from; t <= to; t += step) {
+    const r = onProgress(state, { key, currentTime: t, duration, paused: false }, 0);
+    state = r.tabState;
+    if (r.event) events.push({ t, event: r.event });
+  }
+  return { state, events };
+}
+
+test("steady playback of 2400 s fires threshold once at >= 2040 s", () => {
+  const { events } = play(newTabState(), "k", 0, 2400, 2400);
+  assert.equal(events.length, 1);
+  assert.ok(events[0].t >= 2040);
+});
