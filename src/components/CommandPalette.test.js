@@ -28,3 +28,10 @@ test("Ctrl+K opens the palette and Enter goes to the filtered page", () => {
   expect(screen.getByTestId("where")).toHaveTextContent("/stats");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
+
+test("Escape closes the palette", () => {
+  setup();
+  fireEvent.keyDown(window, { key: "k", metaKey: true });
+  fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
