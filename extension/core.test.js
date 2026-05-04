@@ -100,3 +100,12 @@ test("toDetection builds the web-app shape", () => {
   assert.equal("season" in m, false);
   assert.equal(m.year, 1995);
 });
+
+test("enqueue dedupes within 12 h, keeps after 13 h", () => {
+  const mk = (show, at) => ({ id: String(at), site: "netflix", show, season: 1, episode: 1, watchedAt: new Date(at).toISOString() });
+  let q = enqueue([], mk("Breaking Bad", 0), 0);
+  q = enqueue(q, mk("breaking bad", 11 * H), 11 * H);
+  assert.equal(q.length, 1);
+  q = enqueue(q, mk("Breaking Bad", 13 * H), 13 * H);
+  assert.equal(q.length, 2);
+});
