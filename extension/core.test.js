@@ -109,3 +109,14 @@ test("enqueue dedupes within 12 h, keeps after 13 h", () => {
   q = enqueue(q, mk("Breaking Bad", 13 * H), 13 * H);
   assert.equal(q.length, 2);
 });
+
+test("ack moves item to recent and trims to 20", () => {
+  let state = { queue: [{ id: "a" }, { id: "b" }], recent: Array.from({ length: 20 }, (_, i) => ({ id: "r" + i })) };
+  state = ack(state, "a", "saved", 5);
+  assert.deepEqual(state.queue.map((x) => x.id), ["b"]);
+  assert.equal(state.recent.length, 20);
+  assert.equal(state.recent[0].id, "a");
+  assert.equal(state.recent[0].result, "saved");
+  assert.ok(state.recent[0].ackedAt);
+  assert.deepEqual(ack(state, "zzz", "saved"), state);
+});
