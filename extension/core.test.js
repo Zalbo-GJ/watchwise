@@ -159,3 +159,9 @@ test("short-duration messages are ignored entirely", () => {
   assert.equal(JSON.stringify(r.tabState), before);
   assert.equal(r.event, undefined);
 });
+
+test("cluesFromMedia builds candidates", () => {
+  assert.deepEqual(cluesFromMedia({ title: "S1E2", album: "Show", artist: "" }), ["Show S1E2", "S1E2", "Show"]);
+  assert.deepEqual(cluesFromMedia({ title: "Heat" }), ["Heat"]);
+  assert.deepEqual(cluesFromMedia(null), []);
+});
