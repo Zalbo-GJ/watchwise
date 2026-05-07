@@ -137,3 +137,17 @@ test("a 10 s to 2200 s jump adds nothing", () => {
   s = onProgress(s, { key: "k", currentTime: 2200, duration: 2400 }, 0).tabState;
   assert.equal(s.playedSeconds, 0);
 });
+
+test("first clues keep played seconds; null-clues threshold can fire after clues", () => {
+  let r = play(newTabState(), "k", 0, 2400, 2400);
+  assert.equal(r.events.length, 1);
+  let s = { ...r.state, fired: false }; // background recovery when clues were null
+  s = onClues(s, clues(1, 1));
+  assert.ok(s.playedSeconds > 1200);
+  const p = onProgress(s, { key: "k", currentTime: 2400, duration: 2400 }, 0);
+  assert.equal(p.event, "threshold");
+  let mid = play(newTabState(), "k", 0, 400, 2400).state;
+  const before = mid.playedSeconds;
+  mid = onClues(mid, clues(1, 1));
+  assert.equal(mid.playedSeconds, before);
+});
