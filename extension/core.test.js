@@ -151,3 +151,11 @@ test("first clues keep played seconds; null-clues threshold can fire after clues
   mid = onClues(mid, clues(1, 1));
   assert.equal(mid.playedSeconds, before);
 });
+
+test("short-duration messages are ignored entirely", () => {
+  let s = play(newTabState(), "main", 0, 400, 2400).state;
+  const before = JSON.stringify(s);
+  const r = onProgress(s, { key: "ad", currentTime: 5, duration: 30 }, 0);
+  assert.equal(JSON.stringify(r.tabState), before);
+  assert.equal(r.event, undefined);
+});
