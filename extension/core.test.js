@@ -165,3 +165,9 @@ test("cluesFromMedia builds candidates", () => {
   assert.deepEqual(cluesFromMedia({ title: "Heat" }), ["Heat"]);
   assert.deepEqual(cluesFromMedia(null), []);
 });
+
+test("media candidates feed onClues when no clues", () => {
+  const parse = (c) => (c[0] === "Show S1E2" ? { show: "Show", season: 1, episode: 2, year: null } : null);
+  const s = onClues(newTabState(), { site: "a.com", candidates: cluesFromMedia({ title: "S1E2", album: "Show" }) }, parse);
+  assert.equal(s.clues.show, "Show");
+});
