@@ -126,3 +126,8 @@ test("1x playback with 2 s and 5.2 s steps fires", () => {
   assert.equal(play(newTabState(), "k", 0, 2400, 2400, 2).events.length, 1);
   assert.equal(play(newTabState(), "k", 0, 2400, 2400, 5.2).events.length, 1);
 });
+
+test("2x playback (4 s media per step) fires", () => {
+  assert.equal(play(newTabState(), "k", 0, 2400, 2400, 4).events.length, 1);
+  assert.equal(play(newTabState(), "k", 0, 2400, 2400, 9).events.length, 1);
+});
