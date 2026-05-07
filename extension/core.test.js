@@ -131,3 +131,9 @@ test("2x playback (4 s media per step) fires", () => {
   assert.equal(play(newTabState(), "k", 0, 2400, 2400, 4).events.length, 1);
   assert.equal(play(newTabState(), "k", 0, 2400, 2400, 9).events.length, 1);
 });
+
+test("a 10 s to 2200 s jump adds nothing", () => {
+  let s = onProgress(newTabState(), { key: "k", currentTime: 10, duration: 2400 }, 0).tabState;
+  s = onProgress(s, { key: "k", currentTime: 2200, duration: 2400 }, 0).tabState;
+  assert.equal(s.playedSeconds, 0);
+});
