@@ -171,3 +171,24 @@ test("media candidates feed onClues when no clues", () => {
   const s = onClues(newTabState(), { site: "a.com", candidates: cluesFromMedia({ title: "S1E2", album: "Show" }) }, parse);
   assert.equal(s.clues.show, "Show");
 });
+
+test("onClues with no show: null clues; resets only if old clues existed", () => {
+  const parse = () => null;
+  let s = play(newTabState(), "k", 0, 400, 2400).state;
+  const kept = onClues(s, { site: "a", candidates: ["x"] }, parse);
+  assert.equal(kept.clues, null);
+  assert.equal(kept.playedSeconds, s.playedSeconds);
+  s = onClues(s, clues(1, 1));
+  const wiped = onClues(s, { site: "a", candidates: ["x"] }, parse);
+  assert.equal(wiped.clues, null);
+  assert.equal(wiped.playedSeconds, 0);
+  // the old video's position goes too, so the badge reads 0% for the next clues
+  assert.equal(wiped.lastTime, 0);
+  assert.equal(wiped.duration, 0);
+  assert.equal(wiped.key, null);
+  // the next progress adopts its key cleanly
+  const r = onProgress(wiped, { key: "k2", currentTime: 30, duration: 400 }, 0);
+  assert.equal(r.tabState.key, "k2");
+  assert.equal(r.tabState.lastTime, 30);
+  assert.equal(r.tabState.playedSeconds, 0);
+});
