@@ -192,3 +192,11 @@ test("onClues with no show: null clues; resets only if old clues existed", () =>
   assert.equal(r.tabState.lastTime, 30);
   assert.equal(r.tabState.playedSeconds, 0);
 });
+
+test("siteFromHostname maps netflix hosts to netflix", async () => {
+  const { siteFromHostname } = await import("./core.js");
+  assert.equal(siteFromHostname("www.netflix.com"), "netflix");
+  assert.equal(siteFromHostname("netflix.com"), "netflix");
+  assert.equal(siteFromHostname("www.notnetflix.com"), "www.notnetflix.com");
+  assert.equal(siteFromHostname("www.youtube.com"), "www.youtube.com");
+});
