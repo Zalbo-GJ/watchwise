@@ -249,3 +249,20 @@ test("alreadyTracked checks queue and recent within 12 h", async () => {
   assert.equal(alreadyTracked([], [d], { ...d }, 13 * H), false);
   assert.equal(alreadyTracked([], undefined, d, 0), false);
 });
+
+test("a season-less episode with a name is an episode and carries episodeTitle", () => {
+  const msg = { site: "netflix", parsed: { show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed", year: null } };
+  let s = onClues(newTabState(), msg);
+  assert.equal(s.clues.kind, "episode");
+  assert.equal(s.clues.season, null);
+  assert.equal(s.clues.episodeTitle, "Red Handed");
+  const d = toDetection(s, Date.UTC(2026, 0, 1), true, () => "id1");
+  assert.deepEqual(d, {
+    id: "id1", site: "netflix", kind: "episode", show: "The Mentalist",
+    year: null, season: null, episode: 6, episodeTitle: "Red Handed", confirmed: true,
+    watchedAt: "2026-01-01T00:00:00.000Z",
+  });
+  // No season and no name: not an episode.
+  s = onClues(newTabState(), { site: "netflix", parsed: { show: "The Mentalist", season: null, episode: 6, episodeTitle: "" } });
+  assert.equal(s.clues.kind, "movie");
+});
