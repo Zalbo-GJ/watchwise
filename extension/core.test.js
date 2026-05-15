@@ -356,3 +356,16 @@ test("dedupe: with a season the episode name is ignored (manual log vs auto-save
   const manual = { site: "netflix", show: "dark", season: 2, episode: 6, watchedAt: new Date(0).toISOString() };
   assert.equal(alreadyTracked([auto], [], manual, H), true);
 });
+
+// Fix round
+test("markDeclined / isDeclined remember a No per detection", async () => {
+  const { markDeclined, isDeclined } = await import("./core.js");
+  const d = { site: "netflix", kind: "episode", show: "Dark", season: 2, episode: 3 };
+  let s = newTabState();
+  assert.equal(isDeclined(s, d), false);
+  s = markDeclined(s, { ...d, show: "DARK", episodeTitle: "x" });
+  assert.equal(isDeclined(s, d), true);
+  assert.equal(isDeclined(s, { ...d, episode: 4 }), false);
+  assert.equal(markDeclined(s, d).declined.length, 1); // no duplicates
+  assert.equal(isDeclined(undefined, d), false);
+});
