@@ -369,3 +369,18 @@ test("markDeclined / isDeclined remember a No per detection", async () => {
   assert.equal(markDeclined(s, d).declined.length, 1); // no duplicates
   assert.equal(isDeclined(undefined, d), false);
 });
+
+test("dropUnqueueable removes season-less episodes, keeps the rest", async () => {
+  const { dropUnqueueable } = await import("./core.js");
+  const q = [
+    { id: "a", kind: "episode", season: null, episode: 6, episodeTitle: "X" },
+    { id: "b", kind: "episode", season: 2, episode: 3 },
+    { id: "c", kind: "movie", show: "Heat" },
+    { id: "d", kind: "episode", season: 0, episode: 1 },
+  ];
+  assert.deepEqual(dropUnqueueable(q).map((x) => x.id), ["b", "c"]);
+  const ok = [q[1]];
+  assert.equal(dropUnqueueable(ok), ok); // unchanged list is returned as is
+});
+
+const epClues = (o = {}) => ({ site: "netflix", show: "The Mentalist", season: 3, episode: 6, episodeTitle: null, year: null, kind: "episode", ...o });
