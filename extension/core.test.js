@@ -276,3 +276,11 @@ test("onClues: a different episode name resets played time", () => {
   assert.equal(next.playedSeconds, 0);
   assert.equal(next.fired, false);
 });
+
+test("dedupe tells season-less episodes apart by name", async () => {
+  const { alreadyTracked } = await import("./core.js");
+  const mk = (episodeTitle) => ({ site: "netflix", show: "The Mentalist", season: null, episode: 6, episodeTitle, watchedAt: new Date(0).toISOString() });
+  assert.equal(alreadyTracked([mk("Red Handed")], [], mk("Red Handed"), H), true);
+  assert.equal(alreadyTracked([mk("Red Handed")], [], mk("Red John"), H), false);
+  assert.equal(enqueue([mk("Red Handed")], mk("Red John"), H).length, 2);
+});
