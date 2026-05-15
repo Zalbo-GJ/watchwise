@@ -222,3 +222,11 @@ test("general site: no film signal means no clues; signals make a movie", async 
   const year = onClues(newTabState(), { site: "a.com", candidates: ["Heat (1995)"] }, parse);
   assert.deepEqual([year.clues.kind, year.clues.year], ["movie", 1995]);
 });
+
+test("onClues with parsed:null clears clues and played time", () => {
+  let s = play(newTabState(), "k", 0, 400, 2400).state;
+  s = onClues(s, { site: "netflix", ...clues(1, 1) });
+  const cleared = onClues(s, { site: "netflix", parsed: null });
+  assert.equal(cleared.clues, null);
+  assert.equal(cleared.playedSeconds, 0);
+});
