@@ -339,3 +339,13 @@ test("seasonFrom memory is carried to clues and the detection", () => {
   const plain = onClues(newTabState(), { site: "netflix", parsed: { ...parsed, seasonFrom: undefined } });
   assert.equal("seasonFrom" in plain.clues, false);
 });
+
+test("queueable: an episode needs a positive integer season and episode", async () => {
+  const { queueable } = await import("./core.js");
+  assert.equal(queueable({ kind: "episode", season: 2, episode: 3 }), true);
+  assert.equal(queueable({ kind: "episode", season: null, episode: 3, episodeTitle: "X" }), false);
+  assert.equal(queueable({ kind: "episode", season: 0, episode: 3 }), false);
+  assert.equal(queueable({ kind: "episode", season: 1.5, episode: 3 }), false);
+  assert.equal(queueable({ kind: "movie", show: "Heat" }), true);
+  assert.equal(queueable(null), false);
+});
