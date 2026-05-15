@@ -206,3 +206,19 @@ test("onClues keeps the source marker", () => {
   assert.equal(onClues(newTabState(), { site: "netflix", parsed: p, source: "media" }).clues.source, "media");
   assert.equal(onClues(newTabState(), { site: "netflix", parsed: p }).clues.source, null);
 });
+
+test("general site: no film signal means no clues; signals make a movie", async () => {
+  await import("./parse.js");
+  const parse = globalThis.Watchwise.parseGeneral;
+  assert.equal(onClues(newTabState(), { site: "a.com", candidates: ["Some Video"] }, parse).clues, null);
+  assert.equal(onClues(newTabState(), { site: "a.com", candidates: ["Show Episode 4"], ogType: "video.movie" }, parse).clues, null);
+  const og = onClues(newTabState(), { site: "a.com", candidates: ["Heat"], ogType: "video.movie" }, parse);
+  assert.equal(og.clues.kind, "movie");
+  // A media session alone (YouTube, music players) is not a film signal on other sites.
+  assert.equal(onClues(newTabState(), { site: "a.com", candidates: ["Heat"], media: true }, parse).clues, null);
+  assert.equal(onClues(newTabState(), { site: "a.com", source: "media", candidates: ["Heat"] }, parse).clues, null);
+  const fromMedia = onClues(newTabState(), { site: "netflix", source: "media", candidates: ["Heat"] }, parse);
+  assert.equal(fromMedia.clues.kind, "movie");
+  const year = onClues(newTabState(), { site: "a.com", candidates: ["Heat (1995)"] }, parse);
+  assert.deepEqual([year.clues.kind, year.clues.year], ["movie", 1995]);
+});
