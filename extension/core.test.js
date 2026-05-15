@@ -300,3 +300,31 @@ test("rememberSeason / seasonFor: same season, rollover on E1 after E22, unknown
   assert.equal(rememberSeason(m, "Dark", null, 3, 0), m);
   assert.equal(rememberSeason(m, "Dark", 0, 3, 0), m);
 });
+
+test("withSeasonMemory: S:E updates memory, season-less fills from memory and marks seasonFrom", async () => {
+  const { withSeasonMemory } = await import("./core.js");
+  const se = { show: "Dark", season: 2, episode: 5, episodeTitle: "Truths", year: null };
+  let r = withSeasonMemory(se, {}, 1);
+  assert.equal(r.parsed, se);
+  assert.deepEqual(r.memory, { dark: { season: 2, lastEpisode: 5, updatedAt: 1 } });
+
+  const bare = { show: "Dark", season: null, episode: 6, episodeTitle: "Sic Mundus", year: null };
+  r = withSeasonMemory(bare, r.memory, 2);
+  assert.equal(r.parsed.season, 2);
+  assert.equal(r.parsed.seasonFrom, "memory");
+  assert.equal(r.memory.dark.lastEpisode, 6);
+
+  r = withSeasonMemory({ ...bare, episode: 1 }, r.memory, 3);
+  assert.equal(r.parsed.season, 3);
+  assert.deepEqual(r.memory.dark, { season: 3, lastEpisode: 1, updatedAt: 3 });
+  // same read again stays on season 3 and doesn't rewrite memory
+  const again = withSeasonMemory({ ...bare, episode: 1 }, r.memory, 4);
+  assert.equal(again.parsed.season, 3);
+  assert.equal(again.memory, r.memory);
+
+  const unknown = withSeasonMemory({ ...bare, show: "Other" }, r.memory, 5);
+  assert.equal(unknown.parsed.season, null);
+  assert.equal("seasonFrom" in unknown.parsed, false);
+  assert.equal(unknown.memory, r.memory);
+  assert.deepEqual(withSeasonMemory(null, {}, 0), { parsed: null, memory: {} });
+});
