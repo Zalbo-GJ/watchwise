@@ -230,3 +230,13 @@ test("onClues with parsed:null clears clues and played time", () => {
   assert.equal(cleared.clues, null);
   assert.equal(cleared.playedSeconds, 0);
 });
+
+test("enqueue skips an item already acked into recent within 12 h", () => {
+  const mk = (id, show, at, extra = {}) => ({ id, site: "netflix", show, season: 1, episode: 1, watchedAt: new Date(at).toISOString(), ...extra });
+  const recent = [mk("r", "Breaking Bad", 0, { result: "saved" })];
+  assert.equal(enqueue([], mk("a", "breaking bad", 11 * H), 11 * H, recent).length, 0);
+  assert.equal(enqueue([], mk("b", "Breaking Bad", 13 * H), 13 * H, recent).length, 1);
+  assert.equal(enqueue([], mk("c", "Other", 1 * H), 1 * H, recent).length, 1);
+  const movie = { id: "m", site: "a.com", show: "Heat", watchedAt: new Date(0).toISOString() };
+  assert.equal(enqueue([], { ...movie, id: "m2" }, 2 * H, [movie]).length, 0);
+});
