@@ -240,3 +240,12 @@ test("enqueue skips an item already acked into recent within 12 h", () => {
   const movie = { id: "m", site: "a.com", show: "Heat", watchedAt: new Date(0).toISOString() };
   assert.equal(enqueue([], { ...movie, id: "m2" }, 2 * H, [movie]).length, 0);
 });
+
+test("alreadyTracked checks queue and recent within 12 h", async () => {
+  const { alreadyTracked } = await import("./core.js");
+  const d = { site: "a.com", show: "Heat", watchedAt: new Date(0).toISOString() };
+  assert.equal(alreadyTracked([], [d], { ...d }, 3 * H), true);
+  assert.equal(alreadyTracked([d], [], { ...d }, 3 * H), true);
+  assert.equal(alreadyTracked([], [d], { ...d }, 13 * H), false);
+  assert.equal(alreadyTracked([], undefined, d, 0), false);
+});
