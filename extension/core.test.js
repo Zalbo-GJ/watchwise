@@ -328,3 +328,14 @@ test("withSeasonMemory: S:E updates memory, season-less fills from memory and ma
   assert.equal(unknown.memory, r.memory);
   assert.deepEqual(withSeasonMemory(null, {}, 0), { parsed: null, memory: {} });
 });
+
+test("seasonFrom memory is carried to clues and the detection", () => {
+  const parsed = { show: "Dark", season: 2, episode: 6, episodeTitle: "X", year: null, seasonFrom: "memory" };
+  const s = onClues(newTabState(), { site: "netflix", parsed });
+  assert.equal(s.clues.seasonFrom, "memory");
+  const d = toDetection(s, 0, true, () => "i");
+  assert.equal(d.seasonFrom, "memory");
+  assert.equal(d.season, 2);
+  const plain = onClues(newTabState(), { site: "netflix", parsed: { ...parsed, seasonFrom: undefined } });
+  assert.equal("seasonFrom" in plain.clues, false);
+});
