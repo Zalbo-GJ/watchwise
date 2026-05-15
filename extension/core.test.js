@@ -266,3 +266,13 @@ test("a season-less episode with a name is an episode and carries episodeTitle",
   s = onClues(newTabState(), { site: "netflix", parsed: { show: "The Mentalist", season: null, episode: 6, episodeTitle: "" } });
   assert.equal(s.clues.kind, "movie");
 });
+
+test("onClues: a different episode name resets played time", () => {
+  const msg = (episodeTitle) => ({ site: "netflix", parsed: { show: "The Mentalist", season: null, episode: 6, episodeTitle } });
+  let s = onClues(newTabState(), msg("Red Handed"));
+  s = { ...s, playedSeconds: 500, fired: true };
+  assert.equal(onClues(s, msg("Red Handed")).playedSeconds, 500);
+  const next = onClues(s, msg("Red John"));
+  assert.equal(next.playedSeconds, 0);
+  assert.equal(next.fired, false);
+});
