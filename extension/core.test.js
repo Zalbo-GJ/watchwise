@@ -349,3 +349,10 @@ test("queueable: an episode needs a positive integer season and episode", async 
   assert.equal(queueable({ kind: "movie", show: "Heat" }), true);
   assert.equal(queueable(null), false);
 });
+
+test("dedupe: with a season the episode name is ignored (manual log vs auto-save)", async () => {
+  const { alreadyTracked } = await import("./core.js");
+  const auto = { site: "netflix", show: "Dark", season: 2, episode: 6, episodeTitle: "X", watchedAt: new Date(0).toISOString() };
+  const manual = { site: "netflix", show: "dark", season: 2, episode: 6, watchedAt: new Date(0).toISOString() };
+  assert.equal(alreadyTracked([auto], [], manual, H), true);
+});
