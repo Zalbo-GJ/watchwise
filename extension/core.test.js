@@ -284,3 +284,19 @@ test("dedupe tells season-less episodes apart by name", async () => {
   assert.equal(alreadyTracked([mk("Red Handed")], [], mk("Red John"), H), false);
   assert.equal(enqueue([mk("Red Handed")], mk("Red John"), H).length, 2);
 });
+
+// Task ML: remembered Netflix season and the season guard
+test("rememberSeason / seasonFor: same season, rollover on E1 after E22, unknown show", async () => {
+  const { rememberSeason, seasonFor } = await import("./core.js");
+  let m = rememberSeason({}, "  Dark ", 2, 22, 5);
+  assert.deepEqual(m, { dark: { season: 2, lastEpisode: 22, updatedAt: 5 } });
+  assert.equal(seasonFor(m, "DARK", 23), 2);
+  assert.equal(seasonFor(m, "Dark", 1), 3); // next season started
+  assert.equal(seasonFor(rememberSeason({}, "Dark", 2, 1, 0), "Dark", 1), 2);
+  assert.equal(seasonFor(m, "Other", 4), null);
+  assert.equal(seasonFor(undefined, "Dark", 4), null);
+  // bad input leaves memory alone
+  assert.equal(rememberSeason(m, "", 2, 3, 0), m);
+  assert.equal(rememberSeason(m, "Dark", null, 3, 0), m);
+  assert.equal(rememberSeason(m, "Dark", 0, 3, 0), m);
+});
