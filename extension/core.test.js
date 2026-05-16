@@ -384,3 +384,10 @@ test("dropUnqueueable removes season-less episodes, keeps the rest", async () =>
 });
 
 const epClues = (o = {}) => ({ site: "netflix", show: "The Mentalist", season: 3, episode: 6, episodeTitle: null, year: null, kind: "episode", ...o });
+
+test("statusLabel: S/E, E-only, film", async () => {
+  const { statusLabel } = await import("./core.js");
+  assert.equal(statusLabel({ show: "The Mentalist", season: 3, episode: 6, kind: "episode" }), "The Mentalist · S3 E6");
+  assert.equal(statusLabel({ show: "The Mentalist", season: null, episode: 6, kind: "episode" }), "The Mentalist · E6");
+  assert.equal(statusLabel({ show: "Heat", season: null, episode: null, kind: "movie" }), "Heat");
+});
