@@ -466,3 +466,11 @@ test("findTracked returns the queued or recent item a dedupe hit matched", async
   assert.equal(findTracked([d], [], { ...d, episode: 4 }, H), null);
   assert.equal(findTracked([d], [], d, 13 * H), null);
 });
+
+test("dedupe tells two picks with the same name and S/E apart by tmdbId", async () => {
+  const { alreadyTracked } = await import("./core.js");
+  const mk = (tmdbId) => ({ site: "manual", show: "Dark", kind: "episode", season: 1, episode: 1, watchedAt: new Date(H).toISOString(), ...(tmdbId ? { tmdbId } : {}) });
+  assert.equal(alreadyTracked([mk(1)], [], mk(2), H), false);
+  assert.equal(alreadyTracked([mk(1)], [], mk(1), H), true);
+  assert.equal(alreadyTracked([mk()], [], mk(), H), true);
+});
