@@ -797,3 +797,13 @@ test("recordHistory: prunes rows older than 60 days", () => {
 test("forgetHistory removes by id", () => {
   assert.deepEqual(forgetHistory([{ id: "a" }, { id: "b" }], "a"), [{ id: "b" }]);
 });
+
+test("weekSummary: week starts Monday 00:00 local", () => {
+  // 2026-11-23 is a Monday (Nov 23, 2026)
+  const now = L(2026, 10, 25, 12);
+  const sun = hrow("sun", L(2026, 10, 22, 23, 59));
+  const mon = hrow("mon", L(2026, 10, 23, 0, 0), "movie");
+  const s = weekSummary([sun, mon], now);
+  assert.equal(s.episodes, 0);
+  assert.equal(s.movies, 1);
+});
