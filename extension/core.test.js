@@ -793,3 +793,7 @@ test("recordHistory: prunes rows older than 60 days", () => {
   const h = recordHistory([old, keep], det("n", new Date(now)), now);
   assert.deepEqual(h.map((r) => r.id), ["keep", "n"]);
 });
+
+test("forgetHistory removes by id", () => {
+  assert.deepEqual(forgetHistory([{ id: "a" }, { id: "b" }], "a"), [{ id: "b" }]);
+});
