@@ -65,3 +65,9 @@ test("bare trailing number stays in the title", () => {
     show: "Dune 2021", season: null, episode: null, year: null,
   });
 });
+
+test("handles empty and non-string input", () => {
+  assert.equal(parseCandidates([]), null);
+  assert.equal(parseCandidates([null, undefined, 5]), null);
+  assert.equal(parseCandidates(undefined), null);
+});
