@@ -456,3 +456,13 @@ test("logged applies only to its own episode: autoplay to S3E7 tracks, back to S
   s = onClues(s, msg(6));
   assert.equal(tabStatus(s, []).state, "logged");
 });
+
+test("findTracked returns the queued or recent item a dedupe hit matched", async () => {
+  const { findTracked } = await import("./core.js");
+  const H = 60 * 60 * 1000;
+  const d = { id: "a", site: "netflix", kind: "episode", show: "Dark", season: 2, episode: 3, watchedAt: new Date(0).toISOString() };
+  assert.equal(findTracked([d], [], { ...d, id: "b" }, H).id, "a");
+  assert.equal(findTracked([], [{ ...d, id: "r", result: "saved" }], { ...d, id: "b" }, H).id, "r");
+  assert.equal(findTracked([d], [], { ...d, episode: 4 }, H), null);
+  assert.equal(findTracked([d], [], d, 13 * H), null);
+});
