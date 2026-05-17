@@ -846,3 +846,9 @@ test("dueAlerts: due today or earlier, not future, not already notified", () => 
   assert.equal(r.notified["3:1:2"], "2026-11-21");
   assert.equal(r.notified["2:1:1"], undefined);
 });
+
+test("dueAlerts: prunes notified entries older than 60 days", () => {
+  const r = dueAlerts([], { old: "2026-09-01", fresh: "2026-10-01", bad: "x" }, "2026-11-23");
+  assert.deepEqual(r.notified, { fresh: "2026-10-01" });
+  assert.deepEqual(r.due, []);
+});
