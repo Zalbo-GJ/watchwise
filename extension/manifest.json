@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Watchwise Autotrack",
+  "version": "0.1.0",
+  "description": "Saves what you watch to your Watchwise shelf automatically.",
+  "permissions": ["storage", "scripting", "webNavigation", "contextMenus", "alarms", "notifications", "activeTab"],
+  "host_permissions": ["https://www.netflix.com/*", "http://localhost:3010/*"],
+  "optional_host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Watchwise Autotrack",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "commands": {
+    "log-now": {
+      "suggested_key": { "default": "Alt+Shift+W", "mac": "Alt+Shift+W" },
+      "description": "Log what's playing to Watchwise"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.netflix.com/*"],
+      "js": ["parse.js", "readers/netflix-dom.js", "readers/video.js", "readers/netflix.js", "prompt.js"],
+      "css": ["prompt.css"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["http://localhost:3010/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
