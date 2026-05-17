@@ -654,3 +654,16 @@ test("syncPlan: hard close with items left schedules one retry in 30 min", async
   assert.deepEqual(doing(syncPlan(r.state, { type: "tick" }, T + 100000).actions, "open"), []);
   assert.deepEqual(syncPlan(r.state, { type: "tick" }, T + 90000 + 1800000).actions, [{ do: "open" }]);
 });
+
+test("syncPlan: queue emptied without an ack closes the ready sync tab", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = await openedAt7();
+  // not ready yet: left to the 30 s check
+  assert.deepEqual(syncPlan(r.state, queued(0), T + 500).actions, []);
+  r = syncPlan(r.state, { type: "ready" }, T + 1000);
+  r = syncPlan(r.state, queued(0), T + 2000);
+  assert.deepEqual(r.actions, [{ do: "close", tabId: 7 }]);
+  assert.equal(r.state.tabId, null);
+});
+
+const rated = (queue, recent, id, rating) => rateItem(queue, recent, id, rating, 1000, () => "r1");
