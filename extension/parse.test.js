@@ -53,3 +53,9 @@ test("a candidate with season and episode beats an earlier one without", () => {
     episode("Breaking Bad", 1, 2)
   );
 });
+
+test("first candidate with a show wins when none has an episode", () => {
+  assert.deepEqual(parseCandidates(["", "Inception (2010)", "Other Film"]), {
+    show: "Inception", season: null, episode: null, year: 2010,
+  });
+});
