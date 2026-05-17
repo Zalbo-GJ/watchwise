@@ -675,3 +675,15 @@ test("rating while queued sets field", () => {
   assert.equal(r.queue[0].rating, 4);
   assert.equal(queue[0].rating, undefined);
 });
+
+test("rating after ack queues a rate item", () => {
+  const recent = [{ id: "a", kind: "episode", show: "Dark", site: "netflix", season: 2, episode: 3, tmdbId: 9, mediaType: "tv", result: "saved" }];
+  const r = rated([], recent, "a", 5);
+  assert.equal(r.changed, true);
+  assert.deepEqual(r.queue, [{
+    id: "r1", action: "rate", ref: "a", rating: 5, kind: "episode", show: "Dark", site: "netflix",
+    season: 2, episode: 3, tmdbId: 9, mediaType: "tv", confirmed: true, watchedAt: new Date(1000).toISOString(),
+  }]);
+  assert.deepEqual(dropUnqueueable(r.queue), r.queue);
+  assert.equal(rated([], [{ ...recent[0], result: "undone" }], "a", 5).changed, false);
+});
