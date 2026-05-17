@@ -571,3 +571,22 @@ test("syncPlan: closes at hard limit", async () => {
   assert.equal(r.state.tabId, null);
   assert.equal(r.state.backoffUntil, 0);
 });
+
+test("syncPlan: sync backs off after failure", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = await openedAt7();
+  assert.deepEqual(syncPlan(r.state, { type: "navError", tabId: 99 }, T + 1000).actions, []); // another tab
+  r = syncPlan(r.state, { type: "navError", tabId: 7 }, T + 1000);
+  assert.deepEqual(doing(r.actions, "close"), [{ do: "close", tabId: 7 }]);
+  assert.equal(r.state.backoffUntil, T + 1000 + 1800000);
+  assert.equal(r.state.tabId, null);
+  r = syncPlan(r.state, queued(2), T + 60000);
+  assert.deepEqual(r.actions, [{ do: "schedule", at: T + 1000 + 1800000 }]);
+  assert.deepEqual(doing(syncPlan(r.state, { type: "tick" }, T + 100000).actions, "open"), []);
+  assert.deepEqual(syncPlan(r.state, { type: "tick" }, T + 1000 + 1800000).actions, [{ do: "open" }]);
+  // tabs.create threw: navError with no tab backs off too, nothing to close
+  const s = syncPlan(syncPlan(fresh(), queued(1), T).state, { type: "tick" }, T + 15000).state;
+  r = syncPlan(s, { type: "navError", tabId: null }, T + 15000);
+  assert.deepEqual(doing(r.actions, "close"), []);
+  assert.equal(r.state.backoffUntil, T + 15000 + 1800000);
+});
