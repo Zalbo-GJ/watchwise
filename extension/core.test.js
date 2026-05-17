@@ -785,3 +785,11 @@ test("recordHistory: appends plain and watched detections, skips want/rate", () 
   assert.deepEqual(h.map((r) => [r.id, r.kind]), [["a", "episode"], ["b", "movie"]]);
   assert.equal(h[0].at, L(2026, 10, 23, 9).toISOString());
 });
+
+test("recordHistory: prunes rows older than 60 days", () => {
+  const now = L(2026, 10, 23).getTime();
+  const old = hrow("old", new Date(now - 61 * 86400000));
+  const keep = hrow("keep", new Date(now - 59 * 86400000));
+  const h = recordHistory([old, keep], det("n", new Date(now)), now);
+  assert.deepEqual(h.map((r) => r.id), ["keep", "n"]);
+});
