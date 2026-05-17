@@ -619,3 +619,17 @@ test("syncPlan: adopted tab is never closed", async () => {
   assert.deepEqual(t.actions, []);
   assert.equal(t.state.backoffUntil, 0);
 });
+
+test("syncPlan: one tab at a time", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = await openedAt7();
+  r = syncPlan(r.state, queued(4), T + 2000);
+  assert.deepEqual(doing(r.actions, "open"), []);
+  assert.equal(r.state.tabId, 7);
+  r = syncPlan(r.state, { type: "tick" }, T + 15000 + 2000);
+  assert.deepEqual(doing(r.actions, "open"), []);
+  // user closed the sync tab: forgotten, no backoff
+  r = syncPlan(r.state, { type: "closed", tabId: 7 }, T + 20000);
+  assert.equal(r.state.tabId, null);
+  assert.equal(r.state.backoffUntil, 0);
+});
