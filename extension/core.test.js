@@ -633,3 +633,12 @@ test("syncPlan: one tab at a time", async () => {
   assert.equal(r.state.tabId, null);
   assert.equal(r.state.backoffUntil, 0);
 });
+
+test("syncPlan: userAppTab clears backoff", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = await openedAt7();
+  r = syncPlan(r.state, { type: "navError", tabId: 7 }, T + 1000);
+  assert.ok(r.state.backoffUntil > 0);
+  r = syncPlan(r.state, { type: "userAppTab" }, T + 5000);
+  assert.equal(r.state.backoffUntil, 0);
+});
