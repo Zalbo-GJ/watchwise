@@ -590,3 +590,16 @@ test("syncPlan: sync backs off after failure", async () => {
   assert.deepEqual(doing(r.actions, "close"), []);
   assert.equal(r.state.backoffUntil, T + 15000 + 1800000);
 });
+
+test("syncPlan: no ready within 30s backs off", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = await openedAt7();
+  r = syncPlan(r.state, { type: "tick" }, T + 30000);
+  assert.deepEqual(doing(r.actions, "close"), [{ do: "close", tabId: 7 }]);
+  assert.equal(r.state.backoffUntil, T + 30000 + 1800000);
+  // an ack counts as ready
+  r = await openedAt7();
+  r = syncPlan(r.state, { type: "acked", queued: 1 }, T + 2000);
+  r = syncPlan(r.state, { type: "tick" }, T + 30000);
+  assert.deepEqual(doing(r.actions, "close"), []);
+});
