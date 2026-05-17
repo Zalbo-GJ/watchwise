@@ -813,3 +813,10 @@ test("weekSummary: streak counts back from yesterday when today is empty", () =>
   const h = [hrow("a", L(2026, 10, 24)), hrow("b", L(2026, 10, 23))];
   assert.equal(weekSummary(h, now).streak, 2);
 });
+
+test("weekSummary: streak includes today and a gap breaks it", () => {
+  const now = L(2026, 10, 25, 12);
+  const h = [hrow("a", L(2026, 10, 25, 8)), hrow("b", L(2026, 10, 24)), hrow("c", L(2026, 10, 22))];
+  assert.equal(weekSummary(h, now).streak, 2);
+  assert.equal(weekSummary([hrow("c", L(2026, 10, 22))], now).streak, 0);
+});
