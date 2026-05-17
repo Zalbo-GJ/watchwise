@@ -499,3 +499,12 @@ async function openedAt7() {
   assert.deepEqual(r.actions, [{ do: "open" }]);
   return syncPlan(r.state, { type: "opened", tabId: 7 }, T);
 }
+
+test("syncPlan constants", async () => {
+  const c = await import("./core.js");
+  assert.equal(c.SYNC_DEBOUNCE_MS, 15000);
+  assert.equal(c.SYNC_READY_MS, 30000);
+  assert.equal(c.SYNC_MAX_MS, 90000);
+  assert.equal(c.SYNC_BACKOFF_MS, 1800000);
+  assert.equal(c.SYNC_STALE_MS, 120000);
+});
