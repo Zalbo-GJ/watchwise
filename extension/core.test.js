@@ -391,3 +391,17 @@ test("statusLabel: S/E, E-only, film", async () => {
   assert.equal(statusLabel({ show: "The Mentalist", season: null, episode: 6, kind: "episode" }), "The Mentalist · E6");
   assert.equal(statusLabel({ show: "Heat", season: null, episode: null, kind: "movie" }), "Heat");
 });
+
+test("tabStatus covers none, tracking, needs, logged, saved", async () => {
+  const { tabStatus, newTabState, detectionKeyOf } = await import("./core.js");
+  const base = { ...newTabState(), duration: 1200, lastTime: 510 };
+  assert.deepEqual(tabStatus(newTabState(), []), { state: "none", percent: 0, label: "" });
+  assert.deepEqual(tabStatus({ ...base, clues: epClues() }, []), { state: "tracking", percent: 50, label: "The Mentalist · S3 E6" });
+  assert.equal(tabStatus({ ...base, clues: epClues({ season: null, episodeTitle: "Red Handed" }) }, []).state, "needs");
+  assert.equal(tabStatus({ ...base, clues: epClues({ season: null, episodeTitle: "Red Handed" }) }, []).label, "The Mentalist · E6");
+  const logged = { ...base, clues: epClues(), logged: { id: "a", key: detectionKeyOf(epClues()) } };
+  assert.equal(tabStatus(logged, []).state, "logged");
+  assert.equal(tabStatus(logged, [{ id: "a", result: "duplicate" }]).state, "logged");
+  assert.equal(tabStatus(logged, [{ id: "b", result: "saved" }]).state, "logged");
+  assert.equal(tabStatus(logged, [{ id: "a", result: "saved" }]).state, "saved");
+});
