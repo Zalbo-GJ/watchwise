@@ -731,3 +731,11 @@ test("watchlistTarget: IMDb movie and TV series titles", async () => {
   assert.deepEqual(watchlistTarget({ url: "https://www.imdb.com/title/tt0412142/?ref_=x", title: "House (TV Series 2005–2013) - IMDb" }),
     { show: "House", year: 2005, imdbId: "tt0412142", kind: "episode", mediaType: "tv" });
 });
+
+test("watchlistTarget: Letterboxd film, with a leading U+200E", async () => {
+  const { watchlistTarget } = await import("./core.js");
+  assert.deepEqual(watchlistTarget({ url: "https://letterboxd.com/film/inception/", title: "Inception (2010) directed by Christopher Nolan • Letterboxd" }),
+    { show: "Inception", year: 2010, kind: "movie" });
+  assert.deepEqual(watchlistTarget({ url: "https://letterboxd.com/film/inception/", title: "‎Inception (2010)" }),
+    { show: "Inception", year: 2010, kind: "movie" });
+});
