@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+await import("./parse.js");
+const { parseCandidates } = globalThis.Watchwise;
+
+const episode = (show, season, episode) => ({ show, season, episode, year: null });
+
+const cases = [
+  ["Watch Breaking Bad Season 2 Episode 3 Online Free", episode("Breaking Bad", 2, 3)],
+  ["Breaking Bad S02E03 | SomeSite", episode("Breaking Bad", 2, 3)],
+  ["Breaking Bad 2x03", episode("Breaking Bad", 2, 3)],
+  ["/tv/breaking-bad-season-2-episode-3", episode("Breaking Bad", 2, 3)],
+  ["Breaking Bad - Season 2 - Ep 3 - HD", episode("Breaking Bad", 2, 3)],
+  ["Inception (2010) - Watch in HD", { show: "Inception", season: null, episode: null, year: 2010 }],
+  ["Home", null],
+  ["", null],
+  ["Watch Free Movies Online", null],
+  // noise words that are real title words stay
+  ["Sword Art Online", { show: "Sword Art Online", season: null, episode: null, year: null }],
+  ["Born Free", { show: "Born Free", season: null, episode: null, year: null }],
+  ["Watch Dogs", { show: "Watch Dogs", season: null, episode: null, year: null }],
+  ["The Night Watch", { show: "The Night Watch", season: null, episode: null, year: null }],
+  ["Watch Inception Online Free", { show: "Inception", season: null, episode: null, year: null }],
+  ["Born Free - HD", { show: "Born Free", season: null, episode: null, year: null }],
+  // URL paths as a whole
+  ["/tv/breaking-bad/season-2/episode-3", episode("Breaking Bad", 2, 3)],
+  ["/tv/breaking-bad/s2e3", episode("Breaking Bad", 2, 3)],
+  ["/watch/12345", null],
+  ["/watch/ab", null],
+  ["/embed/movie", null],
+  // years
+  ["Blade Runner 2049", { show: "Blade Runner 2049", season: null, episode: null, year: null }],
+  ["Wonder Woman 1984", { show: "Wonder Woman 1984", season: null, episode: null, year: null }],
+  ["Inception - 2010", { show: "Inception", season: null, episode: null, year: 2010 }],
+  // colon between season and episode
+  ["Dark S1:E2", episode("Dark", 1, 2)],
+  // leading brand
+  ["Netflix - Stranger Things", { show: "Stranger Things", season: null, episode: null, year: null }],
+  ["Netflix - Stranger Things S01E02", episode("Stranger Things", 1, 2)],
+  ["example.com - Dark S1E2", episode("Dark", 1, 2)],
+];
+
+for (const [input, expected] of cases) {
+  test(`parseCandidates([${JSON.stringify(input)}])`, () => {
+    assert.deepEqual(parseCandidates([input]), expected);
+  });
+}
