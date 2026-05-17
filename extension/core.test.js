@@ -775,3 +775,13 @@ test("resolveRateId: a queued rate item for the episode takes the rating; undone
 const L = (y, m, d, h = 12, mi = 0) => new Date(y, m, d, h, mi);
 const hrow = (id, date, kind = "episode") => ({ id, at: date.toISOString(), kind });
 const det = (id, date, extra = {}) => ({ id, kind: "episode", watchedAt: date.toISOString(), ...extra });
+
+test("recordHistory: appends plain and watched detections, skips want/rate", () => {
+  const now = L(2026, 10, 23).getTime();
+  let h = recordHistory([], det("a", L(2026, 10, 23, 9)), now);
+  h = recordHistory(h, det("b", L(2026, 10, 23, 10), { action: "watched", kind: "movie" }), now);
+  h = recordHistory(h, det("c", L(2026, 10, 23, 11), { action: "want" }), now);
+  h = recordHistory(h, det("d", L(2026, 10, 23, 11), { action: "rate" }), now);
+  assert.deepEqual(h.map((r) => [r.id, r.kind]), [["a", "episode"], ["b", "movie"]]);
+  assert.equal(h[0].at, L(2026, 10, 23, 9).toISOString());
+});
