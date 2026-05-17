@@ -747,3 +747,12 @@ test("watchlistTarget: selection text, and null otherwise", async () => {
   assert.equal(watchlistTarget({ url: "https://blog.example.com/", title: "Some blog" }), null);
   assert.equal(watchlistTarget({}), null);
 });
+
+test("queueable keeps want/rate items even without a season", async () => {
+  const { queueable } = await import("./core.js");
+  assert.equal(queueable({ action: "want", kind: "episode", mediaType: "tv", show: "House" }), true);
+  assert.equal(queueable({ action: "rate", kind: "episode", show: "House" }), true);
+  assert.equal(queueable({ kind: "episode", show: "House" }), false);
+  const q = [{ id: "w", action: "want", kind: "episode", show: "House" }];
+  assert.equal(dropUnqueueable(q), q);
+});
