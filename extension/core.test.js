@@ -723,3 +723,11 @@ test("watchlistTarget: TMDB movie/tv link, title cut at the separator", async ()
   assert.equal(t.tmdbId, 603);
   assert.equal(t.show, "The Matrix");
 });
+
+test("watchlistTarget: IMDb movie and TV series titles", async () => {
+  const { watchlistTarget } = await import("./core.js");
+  assert.deepEqual(watchlistTarget({ url: "https://www.imdb.com/title/tt1375666/", title: "Inception (2010) - IMDb" }),
+    { show: "Inception", year: 2010, imdbId: "tt1375666", kind: "movie" });
+  assert.deepEqual(watchlistTarget({ url: "https://www.imdb.com/title/tt0412142/?ref_=x", title: "House (TV Series 2005–2013) - IMDb" }),
+    { show: "House", year: 2005, imdbId: "tt0412142", kind: "episode", mediaType: "tv" });
+});
