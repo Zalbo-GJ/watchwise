@@ -756,3 +756,22 @@ test("queueable keeps want/rate items even without a season", async () => {
   const q = [{ id: "w", action: "want", kind: "episode", show: "House" }];
   assert.equal(dropUnqueueable(q), q);
 });
+
+test("resolveRateId: a queued rate item for the episode takes the rating; undone recent is skipped", () => {
+  const now = Date.now();
+  const mk = (id, extra = {}) => ({ id, site: "netflix", kind: "episode", show: "Dark", season: 2, episode: 3, watchedAt: new Date(now).toISOString(), ...extra });
+  const card = mk("card");
+  const rq = mk("rq", { action: "rate", ref: "x", rating: 1 });
+  const id = resolveRateId([rq], [], "card", card, now);
+  assert.equal(id, "rq");
+  const r = rateItem([rq], [], id, 5, now);
+  assert.equal(r.changed, true);
+  assert.equal(r.queue[0].rating, 5);
+  const recent = [mk("newer", { result: "undone" }), mk("older", { result: "saved" })];
+  assert.equal(resolveRateId([], recent, "card", card, now), "older");
+});
+
+// ---- history / this week ----
+const L = (y, m, d, h = 12, mi = 0) => new Date(y, m, d, h, mi);
+const hrow = (id, date, kind = "episode") => ({ id, at: date.toISOString(), kind });
+const det = (id, date, extra = {}) => ({ id, kind: "episode", watchedAt: date.toISOString(), ...extra });
