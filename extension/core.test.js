@@ -852,3 +852,14 @@ test("dueAlerts: prunes notified entries older than 60 days", () => {
   assert.deepEqual(r.notified, { fresh: "2026-10-01" });
   assert.deepEqual(r.due, []);
 });
+
+test("dueAlerts: stale items (over 7 days old) are marked notified but not due", () => {
+  const items = [
+    { tmdbId: 1, season: 1, episode: 1, airDate: "2026-11-15", show: "Old" },
+    { tmdbId: 2, season: 1, episode: 1, airDate: "2026-11-16", show: "Edge" },
+    { tmdbId: 3, season: 1, episode: 1, airDate: "2026-11-23", show: "Today" },
+  ];
+  const r = dueAlerts(items, {}, "2026-11-23");
+  assert.deepEqual(r.due.map((i) => i.tmdbId), [2, 3]);
+  assert.equal(r.notified["1:1:1"], "2026-11-23");
+});
