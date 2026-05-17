@@ -59,3 +59,9 @@ test("first candidate with a show wins when none has an episode", () => {
     show: "Inception", season: null, episode: null, year: 2010,
   });
 });
+
+test("bare trailing number stays in the title", () => {
+  assert.deepEqual(parseCandidates(["Dune 2021"]), {
+    show: "Dune 2021", season: null, episode: null, year: null,
+  });
+});
