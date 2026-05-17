@@ -85,3 +85,9 @@ test("parseGeneral: a plain title without a film signal is null", () => {
   assert.equal(parseGeneral(["Some Video Title"]), null);
   assert.equal(parseGeneral(["Dune 2021", "/watch/dune"]), null);
 });
+
+test("parseGeneral: episodes still parse without any hint", () => {
+  assert.deepEqual(parseGeneral(["Breaking Bad S02E03 - Site"]), {
+    show: "Breaking Bad", season: 2, episode: 3, year: null,
+  });
+});
