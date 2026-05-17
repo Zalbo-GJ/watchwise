@@ -91,3 +91,9 @@ test("parseGeneral: episodes still parse without any hint", () => {
     show: "Breaking Bad", season: 2, episode: 3, year: null,
   });
 });
+
+test("parseGeneral: a (YYYY) year in the title makes it a film", () => {
+  assert.deepEqual(parseGeneral(["Inception (2010)"]), {
+    show: "Inception", season: null, episode: null, year: 2010,
+  });
+});
