@@ -530,3 +530,15 @@ test("syncPlan: no open when app tab live", async () => {
   assert.deepEqual(doing(r.actions, "open"), []);
   assert.deepEqual(r.actions, [{ do: "schedule", at: T + 120000 }]);
 });
+
+test("syncPlan: no open when bgSync off", async () => {
+  const { syncPlan } = await import("./core.js");
+  const r = syncPlan(fresh(), queued(3, false, false), T);
+  assert.deepEqual(r.actions, []);
+  assert.deepEqual(syncPlan(r.state, { type: "tick" }, T + 200000).actions, []);
+  // switched off between the queue change and the tick
+  const s = syncPlan(fresh(), queued(1), T).state;
+  assert.deepEqual(syncPlan(s, { type: "tick", bgSync: false }, T + 15000).actions, []);
+  // empty queue: nothing to do either
+  assert.deepEqual(syncPlan(fresh(), queued(0), T).actions, []);
+});
