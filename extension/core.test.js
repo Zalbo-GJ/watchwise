@@ -517,3 +517,16 @@ test("syncPlan: queues then opens after debounce", async () => {
   r = syncPlan(r.state, { type: "tick" }, T + 15000);
   assert.deepEqual(r.actions, [{ do: "open" }]);
 });
+
+test("syncPlan: no open when app tab live", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = syncPlan(fresh(), queued(2, true), T);
+  assert.deepEqual(r.actions, [{ do: "schedule", at: T + 120000 }]);
+  r = syncPlan(r.state, { type: "tick" }, T + 120000);
+  assert.deepEqual(r.actions, [{ do: "open" }]);
+  // the worker passes liveness on the tick too: a newer queue change resets the stale clock
+  let s = syncPlan(fresh(), queued(1, false), T).state;
+  r = syncPlan(s, { type: "tick", appTabLive: true }, T + 15000);
+  assert.deepEqual(doing(r.actions, "open"), []);
+  assert.deepEqual(r.actions, [{ do: "schedule", at: T + 120000 }]);
+});
