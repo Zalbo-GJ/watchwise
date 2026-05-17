@@ -412,3 +412,13 @@ test("tabStatus percent is capped at 100 and 0 without duration", async () => {
   assert.equal(tabStatus({ ...s, duration: 1200, lastTime: 1190 }, []).percent, 100);
   assert.equal(tabStatus({ ...s, duration: 0, lastTime: 50 }, []).percent, 0);
 });
+
+test("badgeFor gives exact text, colour and title per state", async () => {
+  const { badgeFor } = await import("./core.js");
+  const label = "The Mentalist · S3 E6";
+  assert.deepEqual(badgeFor({ state: "none", percent: 0, label: "" }), { text: "", color: "#3B82F6", title: "Watchwise" });
+  assert.deepEqual(badgeFor({ state: "tracking", percent: 50, label }), { text: "50%", color: "#3B82F6", title: `Tracking ${label} — 50%` });
+  assert.deepEqual(badgeFor({ state: "needs", percent: 0, label }), { text: "?", color: "#F59E0B", title: `${label} — set the season` });
+  assert.deepEqual(badgeFor({ state: "logged", percent: 0, label }), { text: "✓", color: "#22C55E", title: `Logged ${label} — saves when Watchwise is open` });
+  assert.deepEqual(badgeFor({ state: "saved", percent: 0, label }), { text: "✓", color: "#22C55E", title: "Saved to Watchwise" });
+});
