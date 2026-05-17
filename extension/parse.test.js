@@ -46,3 +46,10 @@ for (const [input, expected] of cases) {
     assert.deepEqual(parseCandidates([input]), expected);
   });
 }
+
+test("a candidate with season and episode beats an earlier one without", () => {
+  assert.deepEqual(
+    parseCandidates(["Breaking Bad", "Breaking Bad S01E02 | Site"]),
+    episode("Breaking Bad", 1, 2)
+  );
+});
