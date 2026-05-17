@@ -542,3 +542,20 @@ test("syncPlan: no open when bgSync off", async () => {
   // empty queue: nothing to do either
   assert.deepEqual(syncPlan(fresh(), queued(0), T).actions, []);
 });
+
+test("syncPlan: closes when queue empties", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = await openedAt7();
+  assert.equal(r.state.tabId, 7);
+  assert.equal(r.state.openedAt, T);
+  assert.deepEqual(r.actions, [{ do: "schedule", at: T + 30000 }]);
+  r = syncPlan(r.state, { type: "ready" }, T + 3000);
+  assert.equal(r.state.readyAt, T + 3000);
+  assert.deepEqual(r.actions, [{ do: "schedule", at: T + 90000 }]);
+  r = syncPlan(r.state, { type: "acked", queued: 1 }, T + 4000);
+  assert.deepEqual(doing(r.actions, "close"), []);
+  r = syncPlan(r.state, { type: "acked", queued: 0 }, T + 5000);
+  assert.deepEqual(r.actions, [{ do: "close", tabId: 7 }]);
+  assert.equal(r.state.tabId, null);
+  assert.equal(r.state.backoffUntil, 0);
+});
