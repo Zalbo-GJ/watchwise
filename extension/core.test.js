@@ -826,3 +826,10 @@ test("weekSummary: counts episodes and movies this week", () => {
   const h = [hrow("a", L(2026, 10, 23)), hrow("b", L(2026, 10, 24)), hrow("c", L(2026, 10, 25), "movie")];
   assert.deepEqual(weekSummary(h, now), { episodes: 2, movies: 1, streak: 3 });
 });
+
+test("weekText: plural, singular, zero parts and empty", () => {
+  assert.equal(weekText({ episodes: 6, movies: 2, streak: 4 }), "This week: 6 episodes · 2 movies · 4-day streak");
+  assert.equal(weekText({ episodes: 1, movies: 1, streak: 1 }), "This week: 1 episode · 1 movie · 1-day streak");
+  assert.equal(weekText({ episodes: 3, movies: 0, streak: 0 }), "This week: 3 episodes");
+  assert.equal(weekText({ episodes: 0, movies: 0, streak: 0 }), "");
+});
