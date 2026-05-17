@@ -863,3 +863,10 @@ test("dueAlerts: stale items (over 7 days old) are marked notified but not due",
   assert.deepEqual(r.due.map((i) => i.tmdbId), [2, 3]);
   assert.equal(r.notified["1:1:1"], "2026-11-23");
 });
+
+test("resolveRateId: a synced rate item never shadows the item it rates", () => {
+  const now = Date.now();
+  const mk = (id, extra = {}) => ({ id, site: "netflix", kind: "episode", show: "Dark", season: 2, episode: 3, watchedAt: new Date(now).toISOString(), ...extra });
+  const recent = [mk("rate1", { action: "rate", ref: "orig", rating: 4, result: "saved" }), mk("orig", { result: "saved" })];
+  assert.equal(resolveRateId([], recent, "card", mk("card"), now), "orig");
+});
