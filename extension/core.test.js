@@ -441,3 +441,18 @@ test("newTabState has logged, toasted, badge as null; onClues resets logged/toas
   assert.equal(next.toasted, null);
   assert.deepEqual(next.badge, s.badge);
 });
+
+test("logged applies only to its own episode: autoplay to S3E7 tracks, back to S3E6 is logged", async () => {
+  const { tabStatus, newTabState, onClues, detectionKeyOf } = await import("./core.js");
+  const msg = (e) => ({ site: "netflix", parsed: { show: "The Mentalist", season: 3, episode: e } });
+  let s = onClues(newTabState(), msg(6));
+  s = { ...s, duration: 1200, lastTime: 510, logged: { id: "a", key: detectionKeyOf(s.clues) } };
+  assert.equal(tabStatus(s, []).state, "logged");
+  s = onClues(s, { site: "netflix", parsed: null });
+  assert.equal(tabStatus(s, []).state, "none");
+  s = onClues(s, msg(7));
+  assert.equal(tabStatus(s, []).state, "tracking");
+  s = onClues(s, { site: "netflix", parsed: null });
+  s = onClues(s, msg(6));
+  assert.equal(tabStatus(s, []).state, "logged");
+});
