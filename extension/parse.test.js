@@ -97,3 +97,9 @@ test("parseGeneral: a (YYYY) year in the title makes it a film", () => {
     show: "Inception", season: null, episode: null, year: 2010,
   });
 });
+
+test("parseGeneral: the movie hint (og:type or media session) makes it a film", () => {
+  assert.deepEqual(parseGeneral(["Heat"], { movie: true }), {
+    show: "Heat", season: null, episode: null, year: null,
+  });
+});
