@@ -103,3 +103,10 @@ test("parseGeneral: the movie hint (og:type or media session) makes it a film", 
     show: "Heat", season: null, episode: null, year: null,
   });
 });
+
+test("parseGeneral: Episode N or Season N without the other is never a film", () => {
+  assert.equal(parseGeneral(["Show Episode 5"], { movie: true }), null);
+  assert.equal(parseGeneral(["Show Episode 5 (2019)"]), null);
+  assert.equal(parseGeneral(["Show", "/show/ep-5"], { movie: true }), null);
+  assert.equal(parseGeneral(["Show Season 2"], { movie: true }), null);
+});
