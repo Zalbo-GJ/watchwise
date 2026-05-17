@@ -711,3 +711,15 @@ test("resolveRateId: own id, else the deduped item's id", () => {
   const r = rateItem([], [{ ...mk("r"), result: "saved" }], resolveRateId([], [mk("r")], "card", card, now), 4, now, () => "n");
   assert.equal(r.queue[0].ref, "r");
 });
+
+test("watchlistTarget: TMDB movie/tv link, title cut at the separator", async () => {
+  const { watchlistTarget } = await import("./core.js");
+  assert.deepEqual(watchlistTarget({ url: "https://www.themoviedb.org/movie/27205-inception", title: "Inception (2010) — The Movie Database (TMDB)" }),
+    { show: "Inception", tmdbId: 27205, mediaType: "movie", kind: "movie" });
+  assert.deepEqual(watchlistTarget({ url: "https://www.themoviedb.org/tv/1396", title: "Breaking Bad - The Movie Database" }),
+    { show: "Breaking Bad", tmdbId: 1396, mediaType: "tv", kind: "episode" });
+  // a link wins over the page
+  const t = watchlistTarget({ url: "https://example.com/", linkUrl: "https://www.themoviedb.org/movie/603", linkText: "The Matrix", title: "x" });
+  assert.equal(t.tmdbId, 603);
+  assert.equal(t.show, "The Matrix");
+});
