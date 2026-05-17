@@ -739,3 +739,11 @@ test("watchlistTarget: Letterboxd film, with a leading U+200E", async () => {
   assert.deepEqual(watchlistTarget({ url: "https://letterboxd.com/film/inception/", title: "‎Inception (2010)" }),
     { show: "Inception", year: 2010, kind: "movie" });
 });
+
+test("watchlistTarget: selection text, and null otherwise", async () => {
+  const { watchlistTarget } = await import("./core.js");
+  assert.deepEqual(watchlistTarget({ url: "https://blog.example.com/", selectionText: " Dune (2021) " }), { show: "Dune", year: 2021, kind: "movie" });
+  assert.deepEqual(watchlistTarget({ url: "https://blog.example.com/", selectionText: "Heat" }), { show: "Heat", kind: "movie" });
+  assert.equal(watchlistTarget({ url: "https://blog.example.com/", title: "Some blog" }), null);
+  assert.equal(watchlistTarget({}), null);
+});
