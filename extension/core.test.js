@@ -691,3 +691,8 @@ test("rating after ack queues a rate item", () => {
 test("rating for unknown id does nothing", () => {
   assert.equal(rated([], [{ id: "b", result: "saved" }], "a", 3).changed, false);
 });
+
+test("invalid rating ignored", () => {
+  const queue = [{ id: "a" }];
+  for (const v of [0, 6, 2.5, "3", null]) assert.equal(rated(queue, [], "a", v).changed, false);
+});
