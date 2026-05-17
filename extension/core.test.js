@@ -603,3 +603,19 @@ test("syncPlan: no ready within 30s backs off", async () => {
   r = syncPlan(r.state, { type: "tick" }, T + 30000);
   assert.deepEqual(doing(r.actions, "close"), []);
 });
+
+test("syncPlan: adopted tab is never closed", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = await openedAt7();
+  assert.equal(syncPlan(r.state, { type: "activated", tabId: 3 }, T + 1000).state.tabId, 7); // other tab
+  r = syncPlan(r.state, { type: "activated", tabId: 7 }, T + 1000);
+  assert.deepEqual(r.actions, []);
+  assert.equal(r.state.tabId, null);
+  assert.equal(r.state.adopted, true);
+  let t = syncPlan(r.state, { type: "tick" }, T + 95000);
+  assert.deepEqual(doing(t.actions, "close"), []);
+  assert.deepEqual(doing(t.actions, "open"), []);
+  t = syncPlan(r.state, { type: "acked", queued: 0 }, T + 96000);
+  assert.deepEqual(t.actions, []);
+  assert.equal(t.state.backoffUntil, 0);
+});
