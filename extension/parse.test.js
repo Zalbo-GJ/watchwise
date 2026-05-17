@@ -71,3 +71,12 @@ test("handles empty and non-string input", () => {
   assert.equal(parseCandidates([null, undefined, 5]), null);
   assert.equal(parseCandidates(undefined), null);
 });
+
+test("slug with year and no episode", () => {
+  assert.deepEqual(parseCandidates(["/movie/the-dark-knight-2008"]), {
+    show: "The Dark Knight 2008", season: null, episode: null, year: null,
+  });
+});
+
+// General sites: a film only with a clear signal (spec: otherwise stay quiet).
+const { parseGeneral } = globalThis.Watchwise;
