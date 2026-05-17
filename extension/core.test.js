@@ -559,3 +559,15 @@ test("syncPlan: closes when queue empties", async () => {
   assert.equal(r.state.tabId, null);
   assert.equal(r.state.backoffUntil, 0);
 });
+
+test("syncPlan: closes at hard limit", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = await openedAt7();
+  r = syncPlan(r.state, { type: "ready" }, T + 1000);
+  r = syncPlan(r.state, { type: "tick" }, T + 30000); // ready, so the 30 s check passes
+  assert.deepEqual(doing(r.actions, "close"), []);
+  r = syncPlan(r.state, { type: "tick" }, T + 90000);
+  assert.deepEqual(doing(r.actions, "close"), [{ do: "close", tabId: 7 }]);
+  assert.equal(r.state.tabId, null);
+  assert.equal(r.state.backoffUntil, 0);
+});
