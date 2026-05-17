@@ -80,3 +80,8 @@ test("slug with year and no episode", () => {
 
 // General sites: a film only with a clear signal (spec: otherwise stay quiet).
 const { parseGeneral } = globalThis.Watchwise;
+
+test("parseGeneral: a plain title without a film signal is null", () => {
+  assert.equal(parseGeneral(["Some Video Title"]), null);
+  assert.equal(parseGeneral(["Dune 2021", "/watch/dune"]), null);
+});
