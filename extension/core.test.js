@@ -696,3 +696,18 @@ test("invalid rating ignored", () => {
   const queue = [{ id: "a" }];
   for (const v of [0, 6, 2.5, "3", null]) assert.equal(rated(queue, [], "a", v).changed, false);
 });
+
+test("resolveRateId: own id, else the deduped item's id", () => {
+  const now = Date.now();
+  const mk = (id) => ({ id, site: "netflix", kind: "episode", show: "Dark", season: 2, episode: 3, watchedAt: new Date(now).toISOString() });
+  const card = mk("card");
+  assert.equal(resolveRateId([mk("q")], [], "card", card, now), "q");
+  assert.equal(resolveRateId([], [mk("r")], "card", card, now), "r");
+  assert.equal(resolveRateId([card], [], "card", card, now), "card");
+  assert.equal(resolveRateId([], [], "card", card, now), "card");
+  assert.equal(resolveRateId([mk("q")], [], "card", undefined, now), "card");
+  // end to end with rateItem
+  assert.equal(rateItem([mk("q")], [], resolveRateId([mk("q")], [], "card", card, now), 4, now).queue[0].rating, 4);
+  const r = rateItem([], [{ ...mk("r"), result: "saved" }], resolveRateId([], [mk("r")], "card", card, now), 4, now, () => "n");
+  assert.equal(r.queue[0].ref, "r");
+});
