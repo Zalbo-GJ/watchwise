@@ -474,3 +474,28 @@ test("dedupe tells two picks with the same name and S/E apart by tmdbId", async 
   assert.equal(alreadyTracked([mk(1)], [], mk(1), H), true);
   assert.equal(alreadyTracked([mk()], [], mk(), H), true);
 });
+
+test("globalBadge: count, cap and backed-off title", async () => {
+  const { globalBadge } = await import("./core.js");
+  assert.deepEqual(globalBadge(0, false), { text: "", color: "#7c3aed", title: "Watchwise" });
+  assert.deepEqual(globalBadge(3, false), { text: "3", color: "#7c3aed", title: "3 waiting to sync" });
+  assert.equal(globalBadge(120, false).text, "99+");
+  assert.equal(globalBadge(120, false).title, "120 waiting to sync");
+  assert.equal(globalBadge(3, true).title, "Waiting \u2014 start Watchwise to sync");
+  assert.equal(globalBadge(0, true).title, "Watchwise");
+});
+
+// --- syncPlan: background-tab sync state machine ---
+const T = 1_000_000;
+const queued = (n, appTabLive = false, bgSync = true) => ({ type: "queueChanged", queued: n, appTabLive, bgSync });
+const fresh = () => ({ tabId: null, openedAt: 0, readyAt: 0, adopted: false, backoffUntil: 0, lastQueueChange: 0 });
+const doing = (actions, what) => actions.filter((a) => a.do === what);
+
+// Opens tab 7 at T (debounce tick), returning the state after `opened`.
+async function openedAt7() {
+  const { syncPlan } = await import("./core.js");
+  let r = syncPlan(fresh(), queued(1), T - 15000);
+  r = syncPlan(r.state, { type: "tick" }, T);
+  assert.deepEqual(r.actions, [{ do: "open" }]);
+  return syncPlan(r.state, { type: "opened", tabId: 7 }, T);
+}
