@@ -642,3 +642,15 @@ test("syncPlan: userAppTab clears backoff", async () => {
   r = syncPlan(r.state, { type: "userAppTab" }, T + 5000);
   assert.equal(r.state.backoffUntil, 0);
 });
+
+test("syncPlan: hard close with items left schedules one retry in 30 min", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = await openedAt7(); // queued 1
+  r = syncPlan(r.state, { type: "ready" }, T + 1000);
+  r = syncPlan(r.state, { type: "tick" }, T + 90000);
+  assert.deepEqual(r.actions, [{ do: "close", tabId: 7 }, { do: "schedule", at: T + 90000 + 1800000 }]);
+  assert.equal(r.state.tabId, null);
+  assert.equal(r.state.backoffUntil, 0); // not a failure
+  assert.deepEqual(doing(syncPlan(r.state, { type: "tick" }, T + 100000).actions, "open"), []);
+  assert.deepEqual(syncPlan(r.state, { type: "tick" }, T + 90000 + 1800000).actions, [{ do: "open" }]);
+});
