@@ -8,3 +8,10 @@ test("planGrant: page first, deduped, skips non-web frames", () => {
     ["https://a.com/*", "https://player.io/*"],
   );
 });
+
+test("planGrant: page first even if frames list it later; http kept", () => {
+  assert.deepEqual(
+    planGrant("http://a.com", ["https://p.io", "http://a.com"]),
+    ["http://a.com/*", "https://p.io/*"],
+  );
+});
