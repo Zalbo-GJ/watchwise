@@ -687,3 +687,7 @@ test("rating after ack queues a rate item", () => {
   assert.deepEqual(dropUnqueueable(r.queue), r.queue);
   assert.equal(rated([], [{ ...recent[0], result: "undone" }], "a", 5).changed, false);
 });
+
+test("rating for unknown id does nothing", () => {
+  assert.equal(rated([], [{ id: "b", result: "saved" }], "a", 3).changed, false);
+});
