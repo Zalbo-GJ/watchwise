@@ -422,3 +422,22 @@ test("badgeFor gives exact text, colour and title per state", async () => {
   assert.deepEqual(badgeFor({ state: "logged", percent: 0, label }), { text: "✓", color: "#22C55E", title: `Logged ${label} — saves when Watchwise is open` });
   assert.deepEqual(badgeFor({ state: "saved", percent: 0, label }), { text: "✓", color: "#22C55E", title: "Saved to Watchwise" });
 });
+
+test("newTabState has logged, toasted, badge as null; onClues resets logged/toasted only on a change", async () => {
+  const { newTabState, onClues } = await import("./core.js");
+  const n = newTabState();
+  assert.equal(n.logged, null);
+  assert.equal(n.toasted, null);
+  assert.equal(n.badge, null);
+  const parse = (e) => ({ show: "The Mentalist", season: 3, episode: e });
+  const msg = (e) => ({ site: "netflix", parsed: parse(e) });
+  let s = onClues(newTabState(), msg(6));
+  s = { ...s, logged: { id: "a", key: "k" }, toasted: "k", badge: { text: "?", color: "x", title: "t" } };
+  const same = onClues(s, msg(6));
+  assert.deepEqual(same.logged, { id: "a", key: "k" });
+  assert.equal(same.toasted, "k");
+  const next = onClues(s, msg(7));
+  assert.equal(next.logged, null);
+  assert.equal(next.toasted, null);
+  assert.deepEqual(next.badge, s.badge);
+});
