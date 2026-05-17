@@ -820,3 +820,9 @@ test("weekSummary: streak includes today and a gap breaks it", () => {
   assert.equal(weekSummary(h, now).streak, 2);
   assert.equal(weekSummary([hrow("c", L(2026, 10, 22))], now).streak, 0);
 });
+
+test("weekSummary: counts episodes and movies this week", () => {
+  const now = L(2026, 10, 26, 12);
+  const h = [hrow("a", L(2026, 10, 23)), hrow("b", L(2026, 10, 24)), hrow("c", L(2026, 10, 25), "movie")];
+  assert.deepEqual(weekSummary(h, now), { episodes: 2, movies: 1, streak: 3 });
+});
