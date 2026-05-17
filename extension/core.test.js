@@ -667,3 +667,11 @@ test("syncPlan: queue emptied without an ack closes the ready sync tab", async (
 });
 
 const rated = (queue, recent, id, rating) => rateItem(queue, recent, id, rating, 1000, () => "r1");
+
+test("rating while queued sets field", () => {
+  const queue = [{ id: "a", kind: "film", show: "Heat", site: "x" }];
+  const r = rated(queue, [], "a", 4);
+  assert.equal(r.changed, true);
+  assert.equal(r.queue[0].rating, 4);
+  assert.equal(queue[0].rating, undefined);
+});
