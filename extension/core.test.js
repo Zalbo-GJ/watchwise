@@ -833,3 +833,16 @@ test("weekText: plural, singular, zero parts and empty", () => {
   assert.equal(weekText({ episodes: 3, movies: 0, streak: 0 }), "This week: 3 episodes");
   assert.equal(weekText({ episodes: 0, movies: 0, streak: 0 }), "");
 });
+
+test("dueAlerts: due today or earlier, not future, not already notified", () => {
+  const items = [
+    { tmdbId: 1, season: 2, episode: 6, airDate: "2026-11-23", show: "A" },
+    { tmdbId: 2, season: 1, episode: 1, airDate: "2026-11-24", show: "B" },
+    { tmdbId: 3, season: 1, episode: 2, airDate: "2026-11-20", show: "C" },
+  ];
+  const r = dueAlerts(items, { "3:1:2": "2026-11-21" }, "2026-11-23");
+  assert.deepEqual(r.due.map((i) => i.tmdbId), [1]);
+  assert.equal(r.notified["1:2:6"], "2026-11-23");
+  assert.equal(r.notified["3:1:2"], "2026-11-21");
+  assert.equal(r.notified["2:1:1"], undefined);
+});
