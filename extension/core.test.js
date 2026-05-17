@@ -508,3 +508,12 @@ test("syncPlan constants", async () => {
   assert.equal(c.SYNC_BACKOFF_MS, 1800000);
   assert.equal(c.SYNC_STALE_MS, 120000);
 });
+
+test("syncPlan: queues then opens after debounce", async () => {
+  const { syncPlan } = await import("./core.js");
+  let r = syncPlan(fresh(), queued(1), T);
+  assert.deepEqual(r.actions, [{ do: "schedule", at: T + 15000 }]);
+  assert.deepEqual(syncPlan(r.state, { type: "tick" }, T + 5000).actions.filter((a) => a.do === "open"), []); // early alarm
+  r = syncPlan(r.state, { type: "tick" }, T + 15000);
+  assert.deepEqual(r.actions, [{ do: "open" }]);
+});
