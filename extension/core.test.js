@@ -405,3 +405,10 @@ test("tabStatus covers none, tracking, needs, logged, saved", async () => {
   assert.equal(tabStatus(logged, [{ id: "b", result: "saved" }]).state, "logged");
   assert.equal(tabStatus(logged, [{ id: "a", result: "saved" }]).state, "saved");
 });
+
+test("tabStatus percent is capped at 100 and 0 without duration", async () => {
+  const { tabStatus, newTabState } = await import("./core.js");
+  const s = { ...newTabState(), clues: epClues() };
+  assert.equal(tabStatus({ ...s, duration: 1200, lastTime: 1190 }, []).percent, 100);
+  assert.equal(tabStatus({ ...s, duration: 0, lastTime: 50 }, []).percent, 0);
+});
