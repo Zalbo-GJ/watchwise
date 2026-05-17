@@ -807,3 +807,9 @@ test("weekSummary: week starts Monday 00:00 local", () => {
   assert.equal(s.episodes, 0);
   assert.equal(s.movies, 1);
 });
+
+test("weekSummary: streak counts back from yesterday when today is empty", () => {
+  const now = L(2026, 10, 25, 12);
+  const h = [hrow("a", L(2026, 10, 24)), hrow("b", L(2026, 10, 23))];
+  assert.equal(weekSummary(h, now).streak, 2);
+});
