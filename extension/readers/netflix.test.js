@@ -9,3 +9,10 @@ test("S2:E3 marker with episode name", () => {
     kind: "episode", show: "Breaking Bad", season: 2, episode: 3, episodeTitle: "Bit by a Dead Bee", year: null,
   });
 });
+
+test("episode number without a season keeps the episode name", () => {
+  assert.deepEqual(fromTitleParts(["The Mentalist", "E6", "Red Handed"]), {
+    kind: "episode", show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed", year: null,
+  });
+  assert.equal(fromTitleParts(["The Mentalist", "E6"]), null);
+});
