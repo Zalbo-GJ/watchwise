@@ -15,3 +15,8 @@ test("planGrant: page first even if frames list it later; http kept", () => {
     ["http://a.com/*", "https://p.io/*"],
   );
 });
+
+test("planGrant: ignores bad urls and non-web page origin", () => {
+  assert.deepEqual(planGrant("chrome://extensions", ["https://p.io"]), []);
+  assert.deepEqual(planGrant("https://a.com", ["not a url", ""]), ["https://a.com/*"]);
+});
