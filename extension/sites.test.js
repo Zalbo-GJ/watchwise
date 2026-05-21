@@ -20,3 +20,7 @@ test("planGrant: ignores bad urls and non-web page origin", () => {
   assert.deepEqual(planGrant("chrome://extensions", ["https://p.io"]), []);
   assert.deepEqual(planGrant("https://a.com", ["not a url", ""]), ["https://a.com/*"]);
 });
+
+test("planGrant: accepts full frame urls", () => {
+  assert.deepEqual(planGrant("https://a.com", ["https://p.io/embed/1?x=2"]), ["https://a.com/*", "https://p.io/*"]);
+});
