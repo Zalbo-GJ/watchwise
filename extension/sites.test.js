@@ -71,3 +71,8 @@ test("siteKind", () => {
   assert.equal(siteKind(undefined), "unsupported");
   assert.equal(siteKind("https://example.com/a"), "other");
 });
+
+test("originPattern", () => {
+  assert.equal(originPattern("https://a.com/x?y"), "https://a.com/*");
+  assert.equal(originPattern("about:blank"), null);
+});
