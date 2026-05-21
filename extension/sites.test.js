@@ -24,3 +24,16 @@ test("planGrant: ignores bad urls and non-web page origin", () => {
 test("planGrant: accepts full frame urls", () => {
   assert.deepEqual(planGrant("https://a.com", ["https://p.io/embed/1?x=2"]), ["https://a.com/*", "https://p.io/*"]);
 });
+
+test("removeSite keeps a player another site still uses", () => {
+  const sites = {
+    "https://a.com": { players: ["https://player.io/*"] },
+    "https://b.com": { players: ["https://player.io/*", "https://other.tv/*"] },
+  };
+  const r = removeSite(sites, "https://a.com");
+  assert.deepEqual(r.sites, { "https://b.com": sites["https://b.com"] });
+  assert.deepEqual(r.revoke, ["https://a.com/*"]);
+  const r2 = removeSite(r.sites, "https://b.com");
+  assert.deepEqual(r2.sites, {});
+  assert.deepEqual(r2.revoke.sort(), ["https://b.com/*", "https://other.tv/*", "https://player.io/*"]);
+});
