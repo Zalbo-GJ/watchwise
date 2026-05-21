@@ -45,3 +45,8 @@ test("removeSite never revokes netflix or the watchwise host; doesn't mutate", (
   assert.deepEqual(r.revoke, ["https://a.com/*"]);
   assert.deepEqual(sites, copy);
 });
+
+test("removeSite keeps a page origin that another site uses as a player", () => {
+  const sites = { "https://a.com": { players: [] }, "https://b.com": { players: ["https://a.com/*"] } };
+  assert.deepEqual(removeSite(sites, "https://a.com").revoke, []);
+});
