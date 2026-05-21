@@ -59,3 +59,15 @@ test("addSite stores players without the page pattern", () => {
   const s = addSite({}, "https://a.com", ["https://a.com/*", "https://p.io/*"]);
   assert.deepEqual(s, { "https://a.com": { players: ["https://p.io/*"] } });
 });
+
+test("siteKind", () => {
+  assert.equal(siteKind("https://www.netflix.com/watch/1"), "netflix");
+  assert.equal(siteKind("http://localhost:3010/#/shelf"), "watchwise");
+  assert.equal(siteKind("chrome://extensions"), "unsupported");
+  assert.equal(siteKind("edge://settings"), "unsupported");
+  assert.equal(siteKind("https://chromewebstore.google.com/detail/x"), "unsupported");
+  assert.equal(siteKind("https://chrome.google.com/webstore/x"), "unsupported");
+  assert.equal(siteKind("about:blank"), "unsupported");
+  assert.equal(siteKind(undefined), "unsupported");
+  assert.equal(siteKind("https://example.com/a"), "other");
+});
