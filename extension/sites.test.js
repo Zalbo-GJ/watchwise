@@ -50,3 +50,7 @@ test("removeSite keeps a page origin that another site uses as a player", () => 
   const sites = { "https://a.com": { players: [] }, "https://b.com": { players: ["https://a.com/*"] } };
   assert.deepEqual(removeSite(sites, "https://a.com").revoke, []);
 });
+
+test("removeSite on unknown site is a no-op", () => {
+  assert.deepEqual(removeSite({}, "https://x.com"), { sites: {}, revoke: [] });
+});
