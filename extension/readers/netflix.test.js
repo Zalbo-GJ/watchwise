@@ -40,3 +40,9 @@ test("other marker shapes", () => {
   assert.equal(r.episode, 3);
   assert.equal(r.show, "Dark");
 });
+
+test("single part is a movie", () => {
+  assert.deepEqual(fromTitleParts(["Inception"]), {
+    kind: "movie", show: "Inception", season: null, episode: null, year: null,
+  });
+});
