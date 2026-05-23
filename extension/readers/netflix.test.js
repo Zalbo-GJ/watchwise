@@ -20,3 +20,11 @@ test("episode number without a season keeps the episode name", () => {
 test("S:E without an episode name has a null episodeTitle", () => {
   assert.equal(fromTitleParts(["Dark", "S1:E1"]).episodeTitle, null);
 });
+
+test("long form marker", () => {
+  const r = fromTitleParts(["Breaking Bad", "Season 2: Episode 3"]);
+  assert.equal(r.kind, "episode");
+  assert.equal(r.show, "Breaking Bad");
+  assert.equal(r.season, 2);
+  assert.equal(r.episode, 3);
+});
