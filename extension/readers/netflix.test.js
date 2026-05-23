@@ -16,3 +16,7 @@ test("episode number without a season keeps the episode name", () => {
   });
   assert.equal(fromTitleParts(["The Mentalist", "E6"]), null);
 });
+
+test("S:E without an episode name has a null episodeTitle", () => {
+  assert.equal(fromTitleParts(["Dark", "S1:E1"]).episodeTitle, null);
+});
