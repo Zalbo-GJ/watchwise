@@ -28,3 +28,15 @@ test("long form marker", () => {
   assert.equal(r.season, 2);
   assert.equal(r.episode, 3);
 });
+
+test("other marker shapes", () => {
+  for (const marker of ["S2 E3", "Season 2 Episode 3", "s2:e3"]) {
+    const r = fromTitleParts(["Dark", marker]);
+    assert.equal(r.season, 2, marker);
+    assert.equal(r.episode, 3, marker);
+  }
+  const r = fromTitleParts(["Dark", "Season 2", "Ep. 3", "Name"]);
+  assert.equal(r.season, 2);
+  assert.equal(r.episode, 3);
+  assert.equal(r.show, "Dark");
+});
