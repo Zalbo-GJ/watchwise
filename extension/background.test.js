@@ -1,0 +1,119 @@
+// Loads background.js against a fake chrome.* and drives its listeners.
+import test from "node:test";
+import assert from "node:assert/strict";
+
+function area(name, listeners = []) {
+  const data = {};
+  return {
+    data,
+    async get(keys) {
+      const list = keys == null ? Object.keys(data) : [].concat(keys);
+      const out = {};
+      for (const k of list) if (k in data) out[k] = structuredClone(data[k]);
+      return out;
+    },
+    async set(obj) {
+      const changes = {};
+      for (const k of Object.keys(obj)) changes[k] = { oldValue: data[k], newValue: structuredClone(obj[k]) };
+      Object.assign(data, structuredClone(obj));
+      for (const fn of listeners) fn(changes, name);
+    },
+    async remove(keys) {
+      for (const k of [].concat(keys)) delete data[k];
+    },
+  };
+}
+
+function fakeChrome({ tabs = {}, active = null, openPopup, sendMessage, local = {}, session = null } = {}) {
+  const on = {};
+  const storageListeners = [];
+  const ev = (name) => ({ addListener: (fn) => { on[name] = fn; } });
+  const calls = { openPopup: 0, windows: [], sent: [], menus: [], badge: [], alarms: [], created: [], removed: [], notes: [] };
+  const chrome = {
+    storage: { local: area("local", storageListeners), session: area("session"), onChanged: { addListener: (fn) => storageListeners.push(fn) } },
+    runtime: {
+      onMessage: ev("message"), onInstalled: ev("installed"), onStartup: ev("startup"),
+      getURL: (p) => `chrome-extension://id/${p}`,
+    },
+    alarms: {
+      onAlarm: ev("alarm"),
+      create: async (name, info) => { calls.alarms.push({ name, ...info }); },
+    },
+    tabs: {
+      onRemoved: ev("removed"),
+      onActivated: ev("activated"),
+      create: async (o) => {
+        calls.created.push(o);
+        const id = 500 + calls.created.length;
+        tabs[id] = { id, url: o.url };
+        return tabs[id];
+      },
+      remove: async (id) => { calls.removed.push(id); delete tabs[id]; },
+      get: async (id) => {
+        if (!tabs[id]) throw new Error("No tab");
+        return tabs[id];
+      },
+      query: async () => (active != null ? [tabs[active]] : []),
+      sendMessage: async (id, msg, opts) => {
+        calls.sent.push({ id, msg, opts });
+        return sendMessage ? sendMessage(id, msg) : { shown: true };
+      },
+    },
+    commands: { onCommand: ev("command") },
+    contextMenus: {
+      onClicked: ev("menu"),
+      removeAll: (cb) => { calls.menus = []; if (cb) cb(); },
+      create: (item, cb) => { calls.menus.push(item); if (cb) cb(); },
+    },
+    action: {
+      setBadgeText: async (o) => { if (o.tabId != null && !tabs[o.tabId]) throw new Error("No tab"); calls.badge.push({ api: "text", ...o }); },
+      setBadgeBackgroundColor: async (o) => { if (o.tabId != null && !tabs[o.tabId]) throw new Error("No tab"); calls.badge.push({ api: "color", ...o }); },
+      setTitle: async (o) => { if (o.tabId != null && !tabs[o.tabId]) throw new Error("No tab"); calls.badge.push({ api: "title", ...o }); },
+      openPopup: async () => {
+        calls.openPopup++;
+        if (openPopup) return openPopup();
+      },
+    },
+    windows: { create: async (o) => { calls.windows.push(o); }, getLastFocused: async () => ({ id: 42 }) },
+    notifications: { create: (a, b) => { const o = typeof a === "string" ? { ...b, id: a } : a; calls.notes.push(o); }, onClicked: ev("noteClick") },
+    webNavigation: { onCommitted: ev("committed"), onErrorOccurred: ev("navError") },
+  };
+  Object.assign(chrome.storage.local.data, structuredClone(local));
+  if (session) chrome.storage.session = session; // shared across a simulated worker restart
+  return { chrome, on, calls };
+}
+
+let n = 0;
+async function boot(opts) {
+  const f = fakeChrome(opts);
+  globalThis.chrome = f.chrome;
+  await import(`./background.js?boot=${++n}`);
+  f.send = (msg, sender = {}) =>
+    new Promise((resolve) => {
+      if (f.on.message(msg, sender, resolve) !== true) resolve(undefined);
+    });
+  return f;
+}
+
+const asks = (f) => f.calls.sent.filter((s) => s.msg.type === "ask");
+const toasts = (f) => f.calls.sent.filter((s) => s.msg.type === "toast");
+
+const NETFLIX = { id: 1, url: "https://www.netflix.com/watch/1", title: "Netflix" };
+
+async function watch(f, tabId, duration = 200) {
+  for (let t = 0; t <= duration; t += 5) {
+    await f.send({ type: "progress", key: "v", currentTime: t, duration }, { tab: { id: tabId } });
+  }
+}
+
+test("guard: a Netflix episode without a season is never queued", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  const parsed = { show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed", year: null };
+  await f.send({ type: "clues", site: "netflix", parsed }, { tab: { id: 1 } });
+  await watch(f, 1);
+  assert.deepEqual(f.chrome.storage.local.data.queue || [], []);
+  assert.equal(asks(f).length, 0); // not asked either
+  // a card answer for a season-less detection is refused too
+  await f.send({ type: "confirm", answer: "yes", detection: { id: "x", site: "a.com", kind: "episode", show: "X", season: null, episode: 2, episodeTitle: "Y", watchedAt: new Date().toISOString() } }, { tab: { id: 1 } });
+  assert.deepEqual(f.chrome.storage.local.data.queue || [], []);
+});
