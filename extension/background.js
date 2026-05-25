@@ -231,3 +231,75 @@ async function handleManualLog(msg) {
   }
   return result === "queued" ? { result, id: d.id } : { result };
 }
+
+// Popup "Undo" (and queue Remove): take a still-queued item back out. Tabs that
+// logged it forget it, and the item is declined on them and on the asking tab, so the
+// 85% auto-save doesn't log it again. "gone" = already synced, "missing" = neither.
+async function handleUndoLog(msg) {
+  const { queue = [], recent = [] } = await chrome.storage.local.get(["queue", "recent"]);
+  const item = queue.find((d) => d && d.id === msg.id);
+  if (!item) return { result: recent.some((d) => d && d.id === msg.id) ? "gone" : "missing" };
+  const { history = [] } = await chrome.storage.local.get("history");
+  await chrome.storage.local.set({ queue: queue.filter((d) => d !== item), history: forgetHistory(history, msg.id) });
+  const all = await chrome.storage.session.get(null);
+  const ids = new Set();
+  for (const [k, state] of Object.entries(all)) {
+    if (k.startsWith("tab:") && state && state.logged && state.logged.id === msg.id) ids.add(Number(k.slice(4)));
+  }
+  if (msg.tabId != null) ids.add(msg.tabId);
+  for (const tabId of ids) {
+    try {
+      await chrome.tabs.get(tabId);
+    } catch (e) {
+      continue; // tab gone
+    }
+    const state = await loadTab(tabId);
+    const mine = !!state.logged && state.logged.id === msg.id;
+    let next = markDeclined(mine ? { ...state, logged: null } : state, item);
+    // The tab's detection too, when that is what was logged (a corrected title).
+    if (mine && state.clues && state.logged.key === detectionKeyOf(state.clues)) next = markDeclined(next, state.clues);
+    await saveTab(tabId, next);
+  }
+  return { result: "undone" };
+}
+
+// chrome.action.openPopup needs Chrome 127+.
+async function openPopup() {
+  try {
+    await chrome.action.openPopup();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function activeTab() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    return tab || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Alt+Shift+W: ask on the page now (skipping the 85% wait, not the dedupe), else open the form.
+async function handleCommand() {
+  const tab = await activeTab();
+  if (tab && tab.id != null) {
+    const state = await loadTab(tab.id);
+    const { sites = {}, queue = [], recent = [] } = await chrome.storage.local.get(["sites", "queue", "recent"]);
+    if (commandAction(state, tab.url, sites) === "ask") {
+      const detection = toDetection(state, Date.now(), false);
+      if (queueable(detection) && !alreadyTracked(queue, recent, detection, Date.now())) {
+        try {
+          await chrome.tabs.sendMessage(tab.id, { type: "ask", detection }, { frameId: 0 });
+          await saveTab(tab.id, { ...state, asked: true });
+          return;
+        } catch (e) {
+          // no card on this page; fall back to the form
+        }
+      }
+    }
+  }
+  await openPopup();
+}
