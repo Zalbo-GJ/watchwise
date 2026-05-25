@@ -358,3 +358,138 @@ function createMenu() {
     );
   });
 }
+
+// Right-click "Add to Watchwise watchlist": queue a want for what was clicked.
+// Nothing recognisable falls back to the prefilled form.
+async function handleWantClick(info, tab) {
+  const target = watchlistTarget({
+    url: (tab && tab.url) || info.pageUrl, title: tab && tab.title,
+    selectionText: info.selectionText, linkUrl: info.linkUrl, linkText: info.linkText,
+  });
+  if (!target) return handleMenuClick(info, tab);
+  const { queue = [], recent = [] } = await chrome.storage.local.get(["queue", "recent"]);
+  const r = addWant(queue, recent, target, Date.now());
+  if (!r.added) return;
+  await chrome.storage.local.set({ queue: r.queue });
+  const name = target.show ? (target.year ? `${target.show} (${target.year})` : target.show) : "";
+  try {
+    const p = chrome.notifications.create({
+      type: "basic", iconUrl: "icons/icon128.png", title: "Added to your watchlist",
+      message: name ? `${name} \u2014 saved once Watchwise syncs` : "Saved once Watchwise syncs",
+    });
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {
+    // the notification is a courtesy
+  }
+}
+
+async function handleDecline(tabId, detection) {
+  await saveTab(tabId, markDeclined(await loadTab(tabId), detection));
+}
+
+// Worker startup: drop queued episodes without a season (left by an earlier build).
+async function purgeQueue() {
+  const { queue } = await chrome.storage.local.get("queue");
+  if (!Array.isArray(queue)) return;
+  const kept = dropUnqueueable(queue);
+  if (kept !== queue) await chrome.storage.local.set({ queue: kept });
+}
+
+async function handleAck(msg) {
+  const { queue = [], recent = [] } = await chrome.storage.local.get(["queue", "recent"]);
+  const next = ack({ queue, recent }, msg.id, msg.result);
+  await chrome.storage.local.set({ queue: next.queue, recent: next.recent });
+  // Tabs that queued this item show "saved". Closed tabs have no session state.
+  const all = await chrome.storage.session.get(null);
+  for (const [k, state] of Object.entries(all)) {
+    if (!k.startsWith("tab:") || !state || !state.logged || state.logged.id !== msg.id) continue;
+    const updated = await refreshBadge(Number(k.slice(4)), state, next.recent);
+    if (updated !== state) await chrome.storage.session.set({ [k]: updated });
+  }
+  // After the badges: a sync failure must not cost the tabs their "saved" state.
+  try {
+    await syncStep({ type: "acked", queued: next.queue.length });
+  } catch (e) {
+    console.warn("Watchwise: background sync step failed", e);
+  }
+}
+
+// A star click on the card. Rate items skip the 12 h dedupe on purpose.
+async function handleRate(msg) {
+  const { queue = [], recent = [] } = await chrome.storage.local.get(["queue", "recent"]);
+  const r = rateItem(queue, recent, resolveRateId(queue, recent, msg.id, msg.detection, Date.now()), msg.rating, Date.now());
+  if (r.changed) await chrome.storage.local.set({ queue: r.queue });
+}
+
+async function handleConfirmYes(tabId, detection) {
+  const d = { ...detection, confirmed: true };
+  const result = await addToQueue(d);
+  if (result === "queued") await loggedFromTab(tabId, d);
+  return { ok: true, result };
+}
+
+async function handleTabMessage(tabId, msg) {
+  let state = await loadTab(tabId);
+  if (msg.type === "clues") {
+    state = onClues(state, await applySeasonMemory(msg), globalThis.Watchwise?.parseGeneral);
+  } else {
+    if (!state.clues && msg.media) {
+      let site = "";
+      try {
+        site = siteFromHostname(new URL((await chrome.tabs.get(tabId)).url).hostname);
+      } catch (e) {
+        // tab gone; leave site empty
+      }
+      if (site) {
+        state = onClues(state, { site, source: "media", candidates: cluesFromMedia(msg.media) }, globalThis.Watchwise?.parseGeneral);
+      }
+    }
+    const r = onProgress(state, msg, Date.now());
+    state = r.tabState;
+    if (r.event === "threshold") {
+      const detection = state.clues ? toDetection(state, Date.now(), false) : null;
+      if (!state.clues) {
+        // No idea what this is: stay quiet, and let it fire again once clues arrive.
+        state = { ...state, fired: false };
+      } else if (!queueable(detection)) {
+        // Episode with no season yet: neither queued nor asked. New clues (a season
+        // from memory or the popup form) reset the tab and let it fire again.
+      } else if (state.logged && state.logged.key === detectionKeyOf(detection)) {
+        // Already logged from this tab (e.g. by hand under a slightly different title).
+      } else if (state.clues.site === "netflix" && state.clues.source !== "media") {
+        // Skipped when the user said No on the card for this episode (Alt+Shift+W).
+        if (!isDeclined(state, detection)) {
+          const d = { ...detection, confirmed: true };
+          const result = await addToQueue(d);
+          if (result === "queued") {
+            state = markLogged(state, d);
+            await saveTab(tabId, state);
+            state = await loadTab(tabId); // keeps the badge saveTab just stored
+            await sendToast(tabId, "logged", d);
+          } else if (result === "already") {
+            // Queued or synced within 12 h: show that item's logged/saved state.
+            const { queue = [], recent = [] } = await chrome.storage.local.get(["queue", "recent"]);
+            const hit = findTracked(queue, recent, d, Date.now());
+            if (hit) state = markLogged(state, hit);
+          }
+        }
+      } else if (!state.asked) {
+        const { queue = [], recent = [] } = await chrome.storage.local.get(["queue", "recent"]);
+        if (alreadyTracked(queue, recent, detection, Date.now())) {
+          // queued or synced within 12 h: don't ask again
+          state = { ...state, asked: true };
+        } else {
+          try {
+            await chrome.tabs.sendMessage(tabId, { type: "ask", detection }, { frameId: 0 });
+            state = { ...state, asked: true };
+          } catch (e) {
+            // prompt not delivered: leave asked false and fire again so we retry
+            state = { ...state, fired: false };
+          }
+        }
+      }
+    }
+  }
+  state = await maybeRecognisedToast(tabId, state);
+  await saveTab(tabId, state);
+}
