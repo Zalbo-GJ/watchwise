@@ -223,3 +223,24 @@ test("log-now: already logged or card not delivered falls back to popup; both fa
   await f.on.command("log-now"); // must not throw
   assert.equal(f.calls.openPopup, 1);
 });
+
+test("context menu: created on install/startup; click stores prefill and opens the popup", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  f.on.installed();
+  f.on.startup();
+  assert.equal(f.calls.menus.length, 2);
+  assert.equal(f.calls.menus[0].title, "Log to Watchwise");
+  assert.equal(f.calls.menus[1].id, "add-to-watchlist");
+  assert.equal(f.calls.menus[1].title, "Add to Watchwise watchlist");
+  assert.deepEqual(f.calls.menus[1].contexts, ["page", "link", "selection"]);
+  assert.deepEqual(f.calls.menus[0].contexts, ["page", "selection", "video", "link"]);
+
+  await f.on.menu({ menuItemId: f.calls.menus[0].id, selectionText: "Heat" }, NETFLIX);
+  const p = f.chrome.storage.session.data.manualPrefill;
+  assert.equal(p.title, "Heat");
+  assert.equal(p.from, "selection");
+  assert.equal(p.tabId, 1);
+  assert.ok(Math.abs(p.at - Date.now()) < 5000);
+  assert.equal(f.calls.openPopup, 1);
+  assert.equal(f.calls.windows.length, 0);
+});
