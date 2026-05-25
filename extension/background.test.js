@@ -170,3 +170,15 @@ test("manualLog: invalid input is not queued", async () => {
 async function withClues(f, tabId, parsed, site = "netflix") {
   await f.send({ type: "clues", site, parsed }, { tab: { id: tabId } });
 }
+
+test("log-now: complete Netflix clues ask now, without waiting for 85%", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX }, active: 1 });
+  await withClues(f, 1, { show: "Dark", season: 2, episode: 3, episodeTitle: null, year: null });
+  await f.on.command("log-now");
+  assert.equal(asks(f).length, 1);
+  assert.equal(asks(f)[0].msg.type, "ask");
+  assert.equal(asks(f)[0].msg.detection.show, "Dark");
+  assert.equal(f.calls.openPopup, 0);
+  await f.on.command("something-else");
+  assert.equal(asks(f).length, 1);
+});
