@@ -517,3 +517,85 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 serial(restoreBackoff);
 refreshGlobalBadge();
+
+// Background-tab sync: with items queued and no Watchwise tab open, open the app in an
+// inactive tab, let the bridge drain the queue, then close it. State machine: syncPlan.
+// One alarm "sync" carries every scheduled check. Chrome's alarm minimum (~30 s in
+// production) means the 15 s debounce fires at that minimum; syncPlan accepts late ticks.
+const SYNC_URL = "http://localhost:3010/#/shelf?sync=1";
+const SYNC_ALARM = "sync";
+
+async function loadSync() {
+  const { syncTab } = await chrome.storage.session.get("syncTab");
+  return syncTab || newSyncState();
+}
+
+async function bgSyncOn() {
+  const { settings = {} } = await chrome.storage.local.get("settings");
+  return !(settings && settings.bgSync === false);
+}
+
+async function appTabLive(exceptTabId = null) {
+  try {
+    const tabs = await chrome.tabs.query({ url: APP_URL, discarded: false });
+    return (tabs || []).some((t) => t && t.id != null && t.id !== exceptTabId);
+  } catch (e) {
+    return false;
+  }
+}
+
+async function openSyncTab() {
+  let windowId;
+  try {
+    const win = await chrome.windows.getLastFocused({ windowTypes: ["normal"] });
+    if (win && win.id != null) windowId = win.id;
+  } catch (e) {
+    // no normal window: let Chrome pick
+  }
+  const opts = { url: SYNC_URL, active: false };
+  if (windowId != null) opts.windowId = windowId;
+  return chrome.tabs.create(opts);
+}
+
+function setBackedOff(state) {
+  const off = (state.backoffUntil || 0) > Date.now();
+  if (off === backedOff) return;
+  backedOff = off;
+  refreshGlobalBadge(); // not awaited: it queues its own serial job
+}
+
+// Feeds one event (and any it leads to) through syncPlan. Runs inside a serial job.
+async function syncStep(first) {
+  const events = [first];
+  let state = await loadSync();
+  while (events.length) {
+    const r = syncPlan(state, events.shift(), Date.now());
+    if (r.state !== state) {
+      state = r.state;
+      await chrome.storage.session.set({ syncTab: state });
+    }
+    for (const a of r.actions) {
+      if (a.do === "schedule") {
+        try {
+          await chrome.alarms.create(SYNC_ALARM, { when: a.at });
+        } catch (e) {
+          // alarms unavailable
+        }
+      } else if (a.do === "close") {
+        try {
+          await chrome.tabs.remove(a.tabId);
+        } catch (e) {
+          // already gone
+        }
+      } else if (a.do === "open") {
+        try {
+          const tab = await openSyncTab();
+          events.push(tab && tab.id != null ? { type: "opened", tabId: tab.id } : { type: "navError", tabId: null });
+        } catch (e) {
+          events.push({ type: "navError", tabId: null });
+        }
+      }
+    }
+  }
+  setBackedOff(state);
+}
