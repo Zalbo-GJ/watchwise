@@ -64,3 +64,9 @@ test("ambiguous parts are null, never a movie", () => {
   assert.equal(fromTitleParts(["Show", "S2"]), null);
   assert.equal(fromTitleParts(["Show", "E3"]), null);
 });
+
+test("movie with year part", () => {
+  assert.deepEqual(fromTitleParts(["Inception", "2010"]), {
+    kind: "movie", show: "Inception", season: null, episode: null, year: 2010,
+  });
+});
