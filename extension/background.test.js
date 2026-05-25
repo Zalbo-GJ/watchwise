@@ -182,3 +182,26 @@ test("log-now: complete Netflix clues ask now, without waiting for 85%", async (
   await f.on.command("something-else");
   assert.equal(asks(f).length, 1);
 });
+
+test("log-now: season-less, untracked site or no clues opens the popup", async () => {
+  const tabs = { 1: NETFLIX, 2: { id: 2, url: "https://a.com/v" } };
+  let f = await boot({ tabs, active: 1 });
+  await withClues(f, 1, { show: "Dark", season: null, episode: 3, episodeTitle: "X", year: null });
+  await f.on.command("log-now");
+  assert.equal(asks(f).length, 0);
+  assert.equal(f.calls.openPopup, 1);
+
+  f = await boot({ tabs, active: 2 });
+  await withClues(f, 2, { show: "Dark", season: 2, episode: 3, year: null }, "a.com");
+  await f.on.command("log-now");
+  assert.equal(asks(f).length, 0);
+  assert.equal(f.calls.openPopup, 1);
+
+  // the same site switched on asks
+  f = await boot({ tabs, active: 2 });
+  await f.chrome.storage.local.set({ sites: { "https://a.com": { players: [] } } });
+  await withClues(f, 2, { show: "Dark", season: 2, episode: 3, year: null }, "a.com");
+  await f.on.command("log-now");
+  assert.equal(asks(f).length, 1);
+  assert.equal(f.calls.openPopup, 0);
+});
