@@ -157,3 +157,16 @@ test("manualLog: queued, then already; site naming; Netflix remembers the season
   // only Netflix episodes write season memory
   assert.deepEqual(Object.keys(f.chrome.storage.local.data.seasonMemory), ["dark"]);
 });
+
+test("manualLog: invalid input is not queued", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  const r = await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: null, episode: 4 } });
+  assert.equal(r.result, "invalid");
+  assert.ok(r.error);
+  assert.equal((await f.send({ type: "manualLog", tabId: 1, detection: { kind: "movie", show: "  " } })).result, "invalid");
+  assert.deepEqual(f.chrome.storage.local.data.queue || [], []);
+});
+
+async function withClues(f, tabId, parsed, site = "netflix") {
+  await f.send({ type: "clues", site, parsed }, { tab: { id: tabId } });
+}
