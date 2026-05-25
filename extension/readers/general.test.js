@@ -12,3 +12,7 @@ test("clue message carries og:type", () => {
   assert.equal(md.ogType, "");
   assert.deepEqual(md.candidates.slice(0, 2), ["Heat", "Page"]);
 });
+
+test("no candidates gives no message", () => {
+  assert.equal(buildClueMessage({ title: "", pathname: "" }, "a.com"), null);
+});
