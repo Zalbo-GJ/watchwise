@@ -644,3 +644,112 @@ chrome.webNavigation.onErrorOccurred.addListener((details) => {
 
 // Popup search: relay to a Watchwise tab. Read-only, so it skips `serial`.
 const APP_TIMEOUT_MS = 5000;
+const APP_SEASONS_TIMEOUT_MS = 15000; // one request per season, so long shows take a while
+let appReqCounter = 0;
+
+async function relayAppRequest(msg) {
+  let tabs = [];
+  try {
+    tabs = await chrome.tabs.query({ url: APP_URL, discarded: false });
+  } catch (e) {
+    tabs = [];
+  }
+  // Newest first: a stale tab (orphaned bridge after an extension reload) is tried last.
+  const live = (tabs || []).filter((t) => t && t.id != null)
+    .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+  if (!live.length) return { ok: false, error: "no-app" };
+  const req = { type: "appRequest", reqId: `r${Date.now()}-${++appReqCounter}`, op: msg.op };
+  if (msg.query !== undefined) req.query = msg.query;
+  if (msg.tvId !== undefined) req.tvId = msg.tvId;
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve({ ok: false, error: "timeout" }),
+      msg.op === "seasons" ? APP_SEASONS_TIMEOUT_MS : APP_TIMEOUT_MS);
+  });
+  const answer = (async () => {
+    for (const tab of live) {
+      try {
+        const r = await chrome.tabs.sendMessage(tab.id, req, { frameId: 0 });
+        if (r && typeof r === "object") return r;
+      } catch (e) {
+        // no receiver in this tab: try the next
+      }
+    }
+    return { ok: false, error: "reload-app" };
+  })();
+  try {
+    return await Promise.race([answer, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || typeof msg.type !== "string") return false;
+  if (msg.type === "appRequest") {
+    if (msg.op !== "search" && msg.op !== "seasons") return false;
+    relayAppRequest(msg).then((r) => {
+      try {
+        sendResponse(r);
+      } catch (e) {
+        // popup closed
+      }
+    });
+    return true;
+  }
+  const tabId = sender.tab ? sender.tab.id : msg.tabId;
+  let job;
+  switch (msg.type) {
+    case "progress":
+    case "clues":
+      if (!sender.tab) return false;
+      job = () => handleTabMessage(tabId, msg);
+      break;
+    case "confirm":
+      if (!msg.detection) return false;
+      if (msg.answer === "yes") {
+        job = () => handleConfirmYes(sender.tab ? tabId : null, msg.detection);
+      } else if (sender.tab) {
+        job = () => handleDecline(tabId, msg.detection);
+      } else {
+        return false;
+      }
+      break;
+    case "rate":
+      job = () => handleRate(msg);
+      break;
+    case "ack":
+      job = () => handleAck(msg);
+      break;
+    case "openForm":
+      job = () => handleOpenForm(sender.tab ? sender.tab.id : null, msg);
+      break;
+    case "getTab":
+      job = () => loadTab(msg.tabId);
+      break;
+    case "manualLog":
+      // From the popup. Use msg.tabId: a popup opened in its own window has a sender tab of its own.
+      job = () => handleManualLog(msg);
+      break;
+    case "undoLog":
+      job = () => handleUndoLog(msg);
+      break;
+    case "upcoming":
+      if (!sender.tab || !Array.isArray(msg.items)) return false;
+      job = () => handleUpcoming(msg.items);
+      break;
+    case "appReady":
+      if (!sender.tab) return false;
+      job = () => handleAppReady(sender.tab.id);
+      break;
+    default:
+      return false;
+  }
+  serial(job).then(
+    (result) => sendResponse(
+      msg.type === "getTab" || msg.type === "manualLog" || msg.type === "undoLog" || (msg.type === "confirm" && result) ? result : { ok: true }
+    ),
+    (err) => sendResponse({ ok: false, error: String(err) })
+  );
+  return true;
+});
