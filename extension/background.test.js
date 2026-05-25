@@ -132,3 +132,28 @@ test("Netflix S:E is remembered and fills the next season-less episode", async (
   assert.equal(q[0].confirmed, true);
   assert.equal(f.chrome.storage.local.data.seasonMemory.dark.lastEpisode, 6);
 });
+
+test("manualLog: queued, then already; site naming; Netflix remembers the season", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX, 2: { id: 2, url: "https://video.example.com/x" }, 3: { id: 3, url: "chrome://extensions" } } });
+  const det = { kind: "episode", show: " Dark ", season: 2, episode: 4, year: null };
+  const first = await f.send({ type: "manualLog", tabId: 1, detection: det });
+  assert.equal(first.result, "queued");
+  assert.deepEqual(await f.send({ type: "manualLog", tabId: 1, detection: det }), { result: "already" });
+  const q = f.chrome.storage.local.data.queue;
+  assert.equal(first.id, q[0].id); // the reply names the queued item, for Undo
+  assert.equal(q.length, 1);
+  assert.equal(q[0].site, "netflix");
+  assert.equal(q[0].show, "Dark");
+  assert.equal(q[0].source, "manual");
+  assert.equal(q[0].confirmed, true);
+  assert.equal(f.chrome.storage.local.data.seasonMemory.dark.season, 2);
+
+  await f.send({ type: "manualLog", tabId: 2, detection: { kind: "movie", show: "Heat" } });
+  await f.send({ type: "manualLog", tabId: 3, detection: { kind: "movie", show: "Heat" } });
+  await f.send({ type: "manualLog", tabId: 99, detection: { kind: "movie", show: "Alien" } });
+  await f.send({ type: "manualLog", detection: { kind: "movie", show: "Up" } });
+  const sites = f.chrome.storage.local.data.queue.map((d) => d.site);
+  assert.deepEqual(sites, ["netflix", "video.example.com", "manual", "manual", "manual"]);
+  // only Netflix episodes write season memory
+  assert.deepEqual(Object.keys(f.chrome.storage.local.data.seasonMemory), ["dark"]);
+});
