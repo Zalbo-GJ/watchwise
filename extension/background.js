@@ -84,3 +84,55 @@ async function refreshBadge(tabId, state, recent) {
   }
   return { ...state, badge };
 }
+
+// Toasts only where the card runs (Netflix, switched-on sites), unless switched off.
+// "off" (switched off / not a card page) won't change mid-detection; "gone" might be transient.
+async function toastsAllowed(tabId) {
+  const { settings = {} } = await chrome.storage.local.get("settings");
+  if (settings && settings.toasts === false) return "off";
+  const { sites = {} } = await chrome.storage.local.get("sites");
+  try {
+    return promptRuns((await chrome.tabs.get(tabId)).url, sites) ? "yes" : "off";
+  } catch (e) {
+    return "gone";
+  }
+}
+
+// Returns "sent", "off" or "failed".
+async function sendToast(tabId, kind, detection) {
+  const allowed = await toastsAllowed(tabId);
+  if (allowed !== "yes") return allowed === "off" ? "off" : "failed";
+  const needsSeason = detection.kind === "episode" && detection.season == null;
+  try {
+    await chrome.tabs.sendMessage(tabId, { type: "toast", kind, detection, needsSeason }, { frameId: 0 });
+    return "sent";
+  } catch (e) {
+    return "failed"; // no content script listening; try again on the next message
+  }
+}
+
+const recognisable = (c) => !!c && (hasCompleteClues(c) || (c.kind === "episode" && c.season == null));
+
+// Once per detection per tab. `toasted` lives in session tab state, so a worker
+// restart doesn't repeat it; clues -> null -> new clues (autoplay) toasts again.
+// `toastSkipped` remembers "toasts off / not a card page" for this detection, so
+// progress every ~2 s doesn't re-check storage and the tab.
+async function maybeRecognisedToast(tabId, state) {
+  const c = state.clues;
+  if (!recognisable(c)) return state;
+  const key = detectionKeyOf(c);
+  if (state.toasted === key || state.toastSkipped === key || (state.logged && state.logged.key === key)) return state;
+  const r = await sendToast(tabId, "recognised", toDetection(state, Date.now(), false));
+  if (r === "sent") return { ...state, toasted: key };
+  if (r === "off") return { ...state, toastSkipped: key };
+  return state;
+}
+
+const markLogged = (state, d, key = detectionKeyOf(d)) => ({ ...state, logged: { id: d.id, key } });
+
+// The tab's detected show and a typed title name the same show, unless clearly different.
+function sameShow(c, d) {
+  const seen = c && c.show ? normalizeShow(c.show) : "";
+  const typed = normalizeShow(d.show);
+  return !!seen && !!typed && (seen.includes(typed) || typed.includes(seen));
+}
