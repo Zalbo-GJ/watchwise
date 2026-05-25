@@ -303,3 +303,58 @@ async function handleCommand() {
   }
   await openPopup();
 }
+
+// Right-click "Log to Watchwise": prefill the form, then open it.
+async function handleMenuClick(info, tab) {
+  const tabId = tab && tab.id != null && tab.id >= 0 ? tab.id : null;
+  const state = tabId != null ? await loadTab(tabId) : null;
+  const prefill = buildPrefill(info, tabId != null ? tab : null, state, globalThis.Watchwise?.parseCandidates, Date.now());
+  await chrome.storage.session.set({ manualPrefill: prefill });
+  await openForm(tabId);
+}
+
+// From the page's toast. "Wrong?"/"Set season" (correcting) remember the detection
+// being corrected, so the manual log that follows can decline it.
+async function markCorrecting(tabId) {
+  if (tabId == null) return;
+  const state = await loadTab(tabId);
+  if (state.clues) {
+    await chrome.storage.session.set({ [tabKey(tabId)]: { ...state, correctingKey: detectionKeyOf(state.clues) } });
+  }
+}
+
+async function handleOpenForm(tabId, msg) {
+  if (msg.correcting) await markCorrecting(tabId);
+  await openForm(tabId, msg.focus === "season" ? "season" : msg.correcting ? "title" : null);
+}
+
+// The popup form; a popup window for the tab when openPopup isn't available.
+// `focus` "season" asks the form to focus the season field.
+async function openForm(tabId, focus = null) {
+  if (focus) await chrome.storage.session.set({ formFocus: { field: focus, tabId, at: Date.now() } });
+  else await chrome.storage.session.remove("formFocus");
+  if (await openPopup()) return;
+  try {
+    const params = [];
+    if (tabId != null) params.push(`tab=${tabId}`);
+    if (focus) params.push(`focus=${focus}`);
+    const query = params.length ? `?${params.join("&")}` : "";
+    await chrome.windows.create({ url: chrome.runtime.getURL(`popup.html${query}`), type: "popup", width: 380, height: 600 });
+  } catch (e) {
+    // nothing else to try
+  }
+}
+
+function createMenu() {
+  const done = () => void chrome.runtime.lastError;
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create(
+      { id: MENU_ID, title: "Log to Watchwise", contexts: ["page", "selection", "video", "link"] },
+      done
+    );
+    chrome.contextMenus.create(
+      { id: WANT_MENU_ID, title: "Add to Watchwise watchlist", contexts: ["page", "link", "selection"] },
+      done
+    );
+  });
+}
