@@ -493,3 +493,27 @@ async function handleTabMessage(tabId, msg) {
   state = await maybeRecognisedToast(tabId, state);
   await saveTab(tabId, state);
 }
+
+// Handlers run one at a time so read-modify-write on storage never interleaves.
+let chain = Promise.resolve();
+function serial(fn) {
+  const run = chain.then(fn, fn);
+  chain = run.catch(() => {});
+  return run;
+}
+
+serial(purgeQueue);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.queue) {
+    const queue = changes.queue.newValue || [];
+    refreshGlobalBadge(queue);
+    serial(() => syncQueueChanged(Array.isArray(queue) ? queue.length : 0)).catch(() => {});
+  }
+  if (area === "local" && changes.settings) {
+    const was = !((changes.settings.oldValue || {}).bgSync === false);
+    const now = !((changes.settings.newValue || {}).bgSync === false);
+    if (!was && now) serial(kickSync).catch(() => {});
+  }
+});
+serial(restoreBackoff);
+refreshGlobalBadge();
