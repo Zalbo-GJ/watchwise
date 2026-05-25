@@ -788,3 +788,74 @@ async function handleUpcoming(items) {
   await chrome.storage.local.set({ upcoming: items });
   await checkEpisodes();
 }
+
+async function setupEpisodes() {
+  try {
+    await chrome.alarms.create(EPISODES_ALARM, { periodInMinutes: 1440 });
+  } catch (e) {
+    // alarms unavailable
+  }
+  await checkEpisodes();
+}
+
+chrome.notifications.onClicked.addListener((id) => {
+  const m = /^ep:(\d+):/.exec(String(id));
+  if (!m) return undefined;
+  return chrome.tabs.create({ url: `http://localhost:3010/#/title/tv/${m[1]}` });
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  serial(async () => {
+    await chrome.storage.session.remove(tabKey(tabId));
+    await syncStep({ type: "closed", tabId });
+  });
+});
+
+// A full page load (or reload) resets the tab's badge in Chrome, so drop the cached
+// one; the next message redraws it. A different origin is a different video.
+async function handleCommitted(tabId, url) {
+  const got = await chrome.storage.session.get(tabKey(tabId));
+  const state = got[tabKey(tabId)];
+  if (!state) return;
+  let origin = "null";
+  try {
+    origin = new URL(url).origin;
+  } catch (e) {
+    // treat as a new origin
+  }
+  let site = "manual";
+  try {
+    site = siteForUrl(url);
+  } catch (e) {
+    // not a web page
+  }
+  const moved = state.origin ? state.origin !== origin : !!state.clues && state.clues.site !== site;
+  const next = moved ? { ...newTabState(), declined: state.declined, origin } : { ...state, badge: null, origin };
+  await chrome.storage.session.set({ [tabKey(tabId)]: next });
+}
+
+chrome.webNavigation.onCommitted.addListener((details) => {
+  if (!details || details.frameId !== 0) return undefined;
+  return serial(() => handleCommitted(details.tabId, details.url));
+});
+
+chrome.commands.onCommand.addListener((command) => {
+  if (command !== "log-now") return undefined;
+  return serial(handleCommand);
+});
+
+chrome.runtime.onInstalled.addListener(() => {
+  createMenu();
+  serial(setupEpisodes);
+  serial(kickSync).catch(() => {});
+});
+chrome.runtime.onStartup.addListener(() => {
+  createMenu();
+  serial(setupEpisodes);
+  serial(kickSync).catch(() => {});
+});
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === WANT_MENU_ID) return serial(() => handleWantClick(info, tab));
+  if (info.menuItemId !== MENU_ID) return undefined;
+  return serial(() => handleMenuClick(info, tab));
+});
