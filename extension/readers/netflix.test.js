@@ -57,3 +57,10 @@ test("empty input is null", () => {
   assert.equal(fromTitleParts(["", "  "]), null);
   assert.equal(fromTitleParts(null), null);
 });
+
+test("ambiguous parts are null, never a movie", () => {
+  assert.equal(fromTitleParts(["Show", "Some Name"]), null);
+  assert.equal(fromTitleParts(["Show", "T2:E3", "Name"]), null);
+  assert.equal(fromTitleParts(["Show", "S2"]), null);
+  assert.equal(fromTitleParts(["Show", "E3"]), null);
+});
