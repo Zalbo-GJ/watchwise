@@ -599,3 +599,48 @@ async function syncStep(first) {
   }
   setBackedOff(state);
 }
+
+async function syncQueueChanged(queued) {
+  await syncStep({ type: "queueChanged", queued, appTabLive: await appTabLive(), bgSync: await bgSyncOn() });
+}
+
+// Items already waiting (browser start, install, bgSync switched back on) get a check too.
+async function kickSync() {
+  const { queue } = await chrome.storage.local.get("queue");
+  await syncQueueChanged(Array.isArray(queue) ? queue.length : 0);
+}
+
+async function syncTick() {
+  const { tabId } = await loadSync();
+  await syncStep({ type: "tick", appTabLive: await appTabLive(tabId), bgSync: await bgSyncOn() });
+}
+
+// The bridge saw the app's `ready`: the sync tab is up, or the user opened Watchwise.
+async function handleAppReady(tabId) {
+  const { tabId: syncTabId } = await loadSync();
+  await syncStep(tabId != null && tabId === syncTabId ? { type: "ready" } : { type: "userAppTab" });
+}
+
+// Worker restart: the badge title follows a back-off still in force.
+async function restoreBackoff() {
+  setBackedOff(await loadSync());
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm && alarm.name === EPISODES_ALARM) return serial(checkEpisodes);
+  if (!alarm || alarm.name !== SYNC_ALARM) return undefined;
+  return serial(syncTick);
+});
+
+chrome.tabs.onActivated.addListener((info) => {
+  if (!info || info.tabId == null) return undefined;
+  return serial(() => syncStep({ type: "activated", tabId: info.tabId }));
+});
+
+chrome.webNavigation.onErrorOccurred.addListener((details) => {
+  if (!details || details.frameId !== 0) return undefined;
+  return serial(() => syncStep({ type: "navError", tabId: details.tabId }));
+});
+
+// Popup search: relay to a Watchwise tab. Read-only, so it skips `serial`.
+const APP_TIMEOUT_MS = 5000;
