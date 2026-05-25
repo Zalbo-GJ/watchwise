@@ -136,3 +136,98 @@ function sameShow(c, d) {
   const typed = normalizeShow(d.show);
   return !!seen && !!typed && (seen.includes(typed) || typed.includes(seen));
 }
+
+// A manual log from a tab. "Set season" on a season-less episode, or a "Wrong?"
+// correction of the same show: the tab's clues follow what was typed, so the badge
+// shows it logged. A correction to anything else declines the wrong detection, so
+// the 85% auto-save skips it. Returns the new state and the key `logged` holds.
+function followManualLog(state, d) {
+  const c = state.clues;
+  const key = c ? detectionKeyOf(c) : null;
+  const correcting = key != null && state.correctingKey === key;
+  let s = state.correctingKey != null ? { ...state, correctingKey: null } : state;
+  if (correcting && detectionKeyOf(d) !== key) s = markDeclined(s, c);
+  const sameSeries = !!c && c.kind === "episode" && d.kind === "episode" && c.site === d.site && sameShow(c, d);
+  let clues = null;
+  if (sameSeries && c.season == null && c.episode === d.episode) {
+    clues = { ...c, season: d.season, seasonFrom: "memory" };
+  } else if (sameSeries && correcting) {
+    clues = { ...c, season: d.season, episode: d.episode, episodeTitle: d.episode === c.episode ? c.episodeTitle : null };
+    delete clues.seasonFrom;
+  }
+  if (!clues) return { state: s, key: detectionKeyOf(d) };
+  const next = detectionKeyOf(clues);
+  return { state: { ...s, clues, toasted: next }, key: next };
+}
+
+// A detection queued from a tab: remember it for the badge and tell the page.
+async function loggedFromTab(tabId, d, manual = false) {
+  if (tabId == null) return;
+  let state;
+  try {
+    await chrome.tabs.get(tabId);
+    state = await loadTab(tabId);
+  } catch (e) {
+    return; // tab gone
+  }
+  const r = manual ? followManualLog(state, d) : { state, key: detectionKeyOf(d) };
+  await saveTab(tabId, markLogged(r.state, d, r.key));
+  await sendToast(tabId, "logged", d);
+}
+
+// Every detection goes through here. Returns "queued", "already" (12 h dedupe)
+// or "invalid" (e.g. an episode with no season, which the app can't take yet).
+async function addToQueue(d) {
+  if (!queueable(d)) return "invalid";
+  const { queue = [], recent = [] } = await chrome.storage.local.get(["queue", "recent"]);
+  if (alreadyTracked(queue, recent, d, Date.now())) return "already";
+  const { history = [] } = await chrome.storage.local.get("history");
+  await chrome.storage.local.set({ queue: [...queue, d], history: recordHistory(history, d, Date.now()) });
+  return "queued";
+}
+
+async function getSeasonMemory() {
+  const { seasonMemory = {} } = await chrome.storage.local.get("seasonMemory");
+  return seasonMemory;
+}
+
+// Netflix page-reader parse: fill a missing season from memory, keep memory current.
+async function applySeasonMemory(msg) {
+  if (msg.site !== "netflix" || !msg.parsed) return msg;
+  const memory = await getSeasonMemory();
+  const r = withSeasonMemory(msg.parsed, memory, Date.now());
+  if (r.memory !== memory) await chrome.storage.local.set({ seasonMemory: r.memory });
+  return r.parsed === msg.parsed ? msg : { ...msg, parsed: r.parsed };
+}
+
+async function siteOfTab(tabId) {
+  if (tabId == null) return "manual";
+  try {
+    return siteForUrl((await chrome.tabs.get(tabId)).url);
+  } catch (e) {
+    return "manual"; // tab gone
+  }
+}
+
+async function handleManualLog(msg) {
+  const site = await siteOfTab(msg.tabId);
+  const built = buildManualDetection(msg.detection, site, Date.now());
+  if (built.error) return { result: "invalid", error: built.error };
+  const d = built.detection;
+  const result = await addToQueue(d);
+  if (result === "queued") {
+    // The popup's "Not right?" is the same correction as the page's "Wrong?".
+    if (msg.correcting) await markCorrecting(msg.tabId);
+    await loggedFromTab(msg.tabId, d, true);
+  }
+  if (site === "netflix" && d.kind === "episode") {
+    // Key the memory by the name the page reader sees, so later episodes find it,
+    // unless the typed title is clearly a different show.
+    const c = (await loadTab(msg.tabId)).clues;
+    const show = c && c.site === "netflix" && c.kind === "episode" && sameShow(c, d) ? c.show : d.show;
+    const memory = await getSeasonMemory();
+    const next = rememberSeason(memory, show, d.season, d.episode, Date.now());
+    if (next !== memory) await chrome.storage.local.set({ seasonMemory: next });
+  }
+  return result === "queued" ? { result, id: d.id } : { result };
+}
