@@ -205,3 +205,21 @@ test("log-now: season-less, untracked site or no clues opens the popup", async (
   assert.equal(asks(f).length, 1);
   assert.equal(f.calls.openPopup, 0);
 });
+
+test("log-now: already logged or card not delivered falls back to popup; both failing is quiet", async () => {
+  let f = await boot({ tabs: { 1: NETFLIX }, active: 1, sendMessage: () => { throw new Error("no receiver"); } });
+  await withClues(f, 1, { show: "Dark", season: 2, episode: 3, year: null });
+  await f.on.command("log-now");
+  assert.equal(f.calls.openPopup, 1);
+
+  f = await boot({ tabs: { 1: NETFLIX }, active: 1 });
+  await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 2, episode: 3 } });
+  await withClues(f, 1, { show: "Dark", season: 2, episode: 3, year: null });
+  await f.on.command("log-now");
+  assert.equal(asks(f).length, 0);
+  assert.equal(f.calls.openPopup, 1);
+
+  f = await boot({ tabs: {}, active: null, openPopup: () => { throw new Error("needs Chrome 127"); } });
+  await f.on.command("log-now"); // must not throw
+  assert.equal(f.calls.openPopup, 1);
+});
