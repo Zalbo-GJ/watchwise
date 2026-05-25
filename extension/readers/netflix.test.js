@@ -46,3 +46,8 @@ test("single part is a movie", () => {
     kind: "movie", show: "Inception", season: null, episode: null, year: null,
   });
 });
+
+test("year only when a part is exactly a year", () => {
+  assert.equal(fromTitleParts(["Inception", "2010"]).year, 2010);
+  assert.equal(fromTitleParts(["Blade Runner 2049"]).year, null);
+});
