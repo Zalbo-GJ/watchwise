@@ -753,3 +753,38 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   );
   return true;
 });
+
+// New-episode alerts: the app pushes the upcoming list; a daily alarm (and startup, and every
+// new list) notifies each episode that has aired, once.
+const EPISODES_ALARM = "episodes";
+
+const localToday = () => {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
+async function checkEpisodes() {
+  const { upcoming = [], notified = {}, settings = {} } = await chrome.storage.local.get(["upcoming", "notified", "settings"]);
+  if (settings && settings.episodeAlerts === false) return;
+  const r = dueAlerts(upcoming, notified, localToday());
+  for (const it of r.due) {
+    try {
+      const p = chrome.notifications.create(`ep:${it.tmdbId}:${it.season}:${it.episode}`, {
+        type: "basic", iconUrl: "icons/icon128.png", title: "New episode",
+        message: `${it.show} S${it.season} E${it.episode} is out`,
+      });
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {
+      // the notification is a courtesy
+    }
+  }
+  if (r.due.length || Object.keys(r.notified).length !== Object.keys(notified).length) {
+    await chrome.storage.local.set({ notified: r.notified });
+  }
+}
+
+async function handleUpcoming(items) {
+  await chrome.storage.local.set({ upcoming: items });
+  await checkEpisodes();
+}
