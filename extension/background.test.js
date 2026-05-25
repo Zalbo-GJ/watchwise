@@ -117,3 +117,18 @@ test("guard: a Netflix episode without a season is never queued", async () => {
   await f.send({ type: "confirm", answer: "yes", detection: { id: "x", site: "a.com", kind: "episode", show: "X", season: null, episode: 2, episodeTitle: "Y", watchedAt: new Date().toISOString() } }, { tab: { id: 1 } });
   assert.deepEqual(f.chrome.storage.local.data.queue || [], []);
 });
+
+test("Netflix S:E is remembered and fills the next season-less episode", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await f.send({ type: "clues", site: "netflix", parsed: { show: "Dark", season: 2, episode: 5, episodeTitle: "A", year: null } }, { tab: { id: 1 } });
+  assert.equal(f.chrome.storage.local.data.seasonMemory.dark.season, 2);
+  await f.send({ type: "clues", site: "netflix", parsed: { show: "Dark", season: null, episode: 6, episodeTitle: "B", year: null } }, { tab: { id: 1 } });
+  await watch(f, 1);
+  const q = f.chrome.storage.local.data.queue;
+  assert.equal(q.length, 1);
+  assert.equal(q[0].season, 2);
+  assert.equal(q[0].episode, 6);
+  assert.equal(q[0].seasonFrom, "memory");
+  assert.equal(q[0].confirmed, true);
+  assert.equal(f.chrome.storage.local.data.seasonMemory.dark.lastEpisode, 6);
+});
