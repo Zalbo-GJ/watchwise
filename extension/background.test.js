@@ -244,3 +244,12 @@ test("context menu: created on install/startup; click stores prefill and opens t
   assert.equal(f.calls.openPopup, 1);
   assert.equal(f.calls.windows.length, 0);
 });
+
+test("context menu: detected show is used; openPopup failing opens a popup window for the tab", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX }, openPopup: () => { throw new Error("no"); } });
+  await withClues(f, 1, { show: "Dark", season: 2, episode: 3, year: null });
+  await f.on.menu({ menuItemId: "log-to-watchwise" }, NETFLIX);
+  assert.equal(f.chrome.storage.session.data.manualPrefill.title, "Dark");
+  assert.equal(f.chrome.storage.session.data.manualPrefill.from, "detected");
+  assert.deepEqual(f.calls.windows, [{ url: "chrome-extension://id/popup.html?tab=1", type: "popup", width: 380, height: 600 }]);
+});
