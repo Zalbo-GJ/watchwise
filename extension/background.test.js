@@ -309,3 +309,19 @@ const lastBadge = (f, tabId) => {
   const pick = (api) => f.calls.badge.filter((b) => b.api === api && b.tabId === tabId).at(-1);
   return { text: pick("text")?.text, color: pick("color")?.color, title: pick("title")?.title };
 };
+
+test("badge: set per tab after each save, and only when it changes", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  assert.deepEqual(lastBadge(f, 1), { text: "0%", color: "#3B82F6", title: "Tracking Dark · S2 E3 — 0%" });
+  const before = tabCalls(f).length;
+  assert.equal(before, 3);
+  // 5 progress messages at the same rounded percent (10% of 85% of 1000 s = 85 s)
+  for (const t of [85, 85.5, 86, 86.2, 86.4]) {
+    await f.send({ type: "progress", key: "v", currentTime: t, duration: 1000 }, { tab: { id: 1 } });
+  }
+  assert.equal(tabCalls(f).length, before + 3);
+  assert.deepEqual(lastBadge(f, 1), { text: "10%", color: "#3B82F6", title: "Tracking Dark · S2 E3 — 10%" });
+  assert.ok(tabCalls(f).every((b) => b.tabId === 1));
+  assert.deepEqual(f.chrome.storage.session.data["tab:1"].badge, { text: "10%", color: "#3B82F6", title: "Tracking Dark · S2 E3 — 10%" });
+});
