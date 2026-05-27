@@ -253,3 +253,22 @@ test("context menu: detected show is used; openPopup failing opens a popup windo
   assert.equal(f.chrome.storage.session.data.manualPrefill.from, "detected");
   assert.deepEqual(f.calls.windows, [{ url: "chrome-extension://id/popup.html?tab=1", type: "popup", width: 380, height: 600 }]);
 });
+
+// Fix round
+test("No on the card stops the Netflix 85% auto-queue for that episode", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX }, active: 1 });
+  await withClues(f, 1, { show: "Dark", season: 2, episode: 3, episodeTitle: null, year: null });
+  await f.on.command("log-now");
+  const asked = asks(f)[0].msg.detection;
+  await f.send({ type: "confirm", answer: "no", detection: asked }, { tab: { id: 1 } });
+  await watch(f, 1);
+  assert.deepEqual(f.chrome.storage.local.data.queue || [], []);
+  // a different episode on the same tab still auto-queues
+  await withClues(f, 1, { show: "Dark", season: 2, episode: 4, episodeTitle: null, year: null });
+  await f.send({ type: "progress", key: "w", currentTime: 0, duration: 200 }, { tab: { id: 1 } });
+  for (let t = 0; t <= 200; t += 5) {
+    await f.send({ type: "progress", key: "w", currentTime: t, duration: 200 }, { tab: { id: 1 } });
+  }
+  assert.equal(f.chrome.storage.local.data.queue.length, 1);
+  assert.equal(f.chrome.storage.local.data.queue[0].episode, 4);
+});
