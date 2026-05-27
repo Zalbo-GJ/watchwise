@@ -287,3 +287,25 @@ test("manualLog on Netflix keys season memory by the tab's detected show", async
   await g.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 1, episode: 2 } });
   assert.deepEqual(Object.keys(g.chrome.storage.local.data.seasonMemory), ["dark"]);
 });
+
+test("startup drops queued episodes without a season left by an earlier build", async () => {
+  const at = new Date().toISOString();
+  const local = { queue: [
+    { id: "a", site: "netflix", kind: "episode", show: "X", season: null, episode: 6, episodeTitle: "Y", watchedAt: at },
+    { id: "b", site: "netflix", kind: "episode", show: "X", season: 1, episode: 7, watchedAt: at },
+    { id: "c", site: "a.com", kind: "movie", show: "Heat", watchedAt: at },
+  ] };
+  const f = await boot({ local });
+  await f.send({ type: "getTab", tabId: 5 }); // runs after the startup job
+  assert.deepEqual(f.chrome.storage.local.data.queue.map((d) => d.id), ["b", "c"]);
+});
+
+// Feedback: badge and toasts
+const DARK3 = { show: "Dark", season: 2, episode: 3, episodeTitle: null, year: null };
+// Per-tab badge calls only (the global badge calls carry no tabId).
+const tabCalls = (f) => f.calls.badge.filter((b) => b.tabId != null);
+const badgeTexts = (f, tabId) => f.calls.badge.filter((b) => b.api === "text" && b.tabId === tabId).map((b) => b.text);
+const lastBadge = (f, tabId) => {
+  const pick = (api) => f.calls.badge.filter((b) => b.api === api && b.tabId === tabId).at(-1);
+  return { text: pick("text")?.text, color: pick("color")?.color, title: pick("title")?.title };
+};
