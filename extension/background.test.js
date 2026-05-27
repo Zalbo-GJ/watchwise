@@ -272,3 +272,18 @@ test("No on the card stops the Netflix 85% auto-queue for that episode", async (
   assert.equal(f.chrome.storage.local.data.queue.length, 1);
   assert.equal(f.chrome.storage.local.data.queue[0].episode, 4);
 });
+
+test("manualLog on Netflix keys season memory by the tab's detected show", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, { show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed", year: null });
+  const r = await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Mentalist", season: 1, episode: 6 } });
+  assert.equal(r.result, "queued");
+  assert.deepEqual(Object.keys(f.chrome.storage.local.data.seasonMemory), ["the mentalist"]);
+  // a typed title for a different show keeps its own name
+  await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Breaking Bad", season: 3, episode: 4 } });
+  assert.deepEqual(Object.keys(f.chrome.storage.local.data.seasonMemory).sort(), ["breaking bad", "the mentalist"]);
+  // without Netflix episode clues the typed title is used
+  const g = await boot({ tabs: { 1: NETFLIX } });
+  await g.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 1, episode: 2 } });
+  assert.deepEqual(Object.keys(g.chrome.storage.local.data.seasonMemory), ["dark"]);
+});
