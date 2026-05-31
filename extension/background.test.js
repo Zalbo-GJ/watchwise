@@ -608,3 +608,19 @@ test("I4: a full page load clears the cached badge; a new origin clears the dete
   // a tab with no state yet is fine
   await f.on.committed({ tabId: 7, frameId: 0, url: "https://a.com/v" });
 });
+
+test("M5: a dedupe hit at 85% marks the tab logged with the queued item", async () => {
+  const at = new Date().toISOString();
+  const item = { id: "q1", site: "netflix", kind: "episode", show: "Dark", season: 2, episode: 3, year: null, confirmed: true, watchedAt: at };
+  let f = await boot({ tabs: { 1: NETFLIX }, local: { queue: [item] } });
+  await withClues(f, 1, DARK3);
+  await watch(f, 1);
+  assert.equal(f.chrome.storage.local.data.queue.length, 1);
+  assert.equal(tabState(f, 1).logged.id, "q1");
+  assert.equal(lastBadge(f, 1).text, "✓");
+
+  f = await boot({ tabs: { 1: NETFLIX }, local: { recent: [{ ...item, result: "saved", ackedAt: at }] } });
+  await withClues(f, 1, DARK3);
+  await watch(f, 1);
+  assert.deepEqual(lastBadge(f, 1), { text: "✓", color: "#22C55E", title: "Saved to Watchwise" });
+});
