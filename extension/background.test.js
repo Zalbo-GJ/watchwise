@@ -643,3 +643,11 @@ test("M6: Set season opens the form asking to focus the season", async () => {
 });
 
 const WW = (id) => ({ id, url: "http://localhost:3010/#/x" });
+
+test("appRequest: no Watchwise tab -> no-app", async () => {
+  const f = await boot({});
+  let q;
+  f.chrome.tabs.query = async (o) => { q = o; return []; };
+  assert.deepEqual(await f.send({ type: "appRequest", op: "search", query: "x" }), { ok: false, error: "no-app" });
+  assert.deepEqual(q, { url: "http://localhost:3010/*", discarded: false });
+});
