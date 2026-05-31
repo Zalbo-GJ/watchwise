@@ -331,3 +331,37 @@ test("badge: season-less episode needs a season", async () => {
   await withClues(f, 1, { show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed", year: null });
   assert.deepEqual(lastBadge(f, 1), { text: "?", color: "#F59E0B", title: "The Mentalist · E6 — set the season" });
 });
+
+test("toast: recognised once per detection; not after a worker restart; again for the next episode", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  assert.equal(toasts(f).length, 1);
+  const t = toasts(f)[0];
+  assert.equal(t.id, 1);
+  assert.deepEqual(t.opts, { frameId: 0 });
+  assert.equal(t.msg.kind, "recognised");
+  assert.equal(t.msg.needsSeason, false);
+  assert.equal(t.msg.detection.show, "Dark");
+  assert.equal(t.msg.detection.episode, 3);
+  await withClues(f, 1, DARK3);
+  await f.send({ type: "progress", key: "v", currentTime: 10, duration: 1000 }, { tab: { id: 1 } });
+  assert.equal(toasts(f).length, 1);
+
+  // worker restart: new module, same session storage
+  const g = await boot({ tabs: { 1: NETFLIX }, session: f.chrome.storage.session });
+  await withClues(g, 1, DARK3);
+  await g.send({ type: "progress", key: "v", currentTime: 12, duration: 1000 }, { tab: { id: 1 } });
+  assert.equal(toasts(g).length, 0);
+
+  // autoplay: clues -> null -> next episode
+  await g.send({ type: "clues", site: "netflix", parsed: null }, { tab: { id: 1 } });
+  assert.equal(lastBadge(g, 1).text, null); // cleared, so the global badge shows
+  assert.equal(lastBadge(g, 1).title, "Watchwise");
+  await withClues(g, 1, { ...DARK3, episode: 4 });
+  assert.equal(toasts(g).length, 1);
+  assert.equal(toasts(g)[0].msg.detection.episode, 4);
+  // no stale percent from the previous episode, before any progress
+  assert.deepEqual(lastBadge(g, 1), { text: "0%", color: "#3B82F6", title: "Tracking Dark · S2 E4 — 0%" });
+  await g.send({ type: "progress", key: "next", currentTime: 30, duration: 1000 }, { tab: { id: 1 } });
+  assert.equal(lastBadge(g, 1).text, "4%");
+});
