@@ -325,3 +325,9 @@ test("badge: set per tab after each save, and only when it changes", async () =>
   assert.ok(tabCalls(f).every((b) => b.tabId === 1));
   assert.deepEqual(f.chrome.storage.session.data["tab:1"].badge, { text: "10%", color: "#3B82F6", title: "Tracking Dark · S2 E3 — 10%" });
 });
+
+test("badge: season-less episode needs a season", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, { show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed", year: null });
+  assert.deepEqual(lastBadge(f, 1), { text: "?", color: "#F59E0B", title: "The Mentalist · E6 — set the season" });
+});
