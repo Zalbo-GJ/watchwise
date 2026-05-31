@@ -561,3 +561,20 @@ test("I2: a plain toolbar log (no correcting flag) declines nothing", async () =
   await watch(f, 1);
   assert.deepEqual(f.chrome.storage.local.data.queue.map((d) => d.show), ["Breaking Bad", "Dark"]);
 });
+
+test("I3: toast reply {shown:false} (card up) counts as toasted; a failed send retries", async () => {
+  let f = await boot({ tabs: { 1: NETFLIX }, sendMessage: () => ({ shown: false }) });
+  await withClues(f, 1, DARK3);
+  await f.send({ type: "progress", key: "v", currentTime: 10, duration: 1000 }, { tab: { id: 1 } });
+  assert.equal(toasts(f).length, 1);
+  assert.equal(tabState(f, 1).toasted, "netflix|dark|2|3|");
+
+  let fail = true;
+  f = await boot({ tabs: { 1: NETFLIX }, sendMessage: () => { if (fail) throw new Error("no receiver"); return { shown: true }; } });
+  await withClues(f, 1, DARK3);
+  assert.equal(tabState(f, 1).toasted, null);
+  fail = false;
+  await f.send({ type: "progress", key: "v", currentTime: 10, duration: 1000 }, { tab: { id: 1 } });
+  assert.equal(toasts(f).length, 2);
+  assert.equal(tabState(f, 1).toasted, "netflix|dark|2|3|");
+});
