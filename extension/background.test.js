@@ -578,3 +578,33 @@ test("I3: toast reply {shown:false} (card up) counts as toasted; a failed send r
   assert.equal(toasts(f).length, 2);
   assert.equal(tabState(f, 1).toasted, "netflix|dark|2|3|");
 });
+
+test("I4: a full page load clears the cached badge; a new origin clears the detection", async () => {
+  const tabs = { 1: NETFLIX };
+  const f = await boot({ tabs });
+  await withClues(f, 1, DARK3);
+  await watch(f, 1);
+  assert.equal(lastBadge(f, 1).text, "✓");
+  // subframe commits are ignored
+  await f.on.committed({ tabId: 1, frameId: 2, url: "https://ads.example/x" });
+  await f.send({ type: "getTab", tabId: 1 });
+  assert.ok(tabState(f, 1).badge);
+  // reload on the same origin: badge redrawn on the next message, detection kept
+  await f.on.committed({ tabId: 1, frameId: 0, url: "https://www.netflix.com/watch/1" });
+  assert.equal(tabState(f, 1).badge, null);
+  assert.equal(tabState(f, 1).clues.show, "Dark");
+  const n = tabCalls(f).length;
+  await withClues(f, 1, DARK3);
+  assert.equal(tabCalls(f).length, n + 3);
+  assert.equal(lastBadge(f, 1).text, "✓");
+  // another origin: detection, logged and toasted cleared
+  tabs[1] = { id: 1, url: "https://a.com/v" };
+  await f.on.committed({ tabId: 1, frameId: 0, url: "https://a.com/v" });
+  const s = tabState(f, 1);
+  assert.equal(s.badge, null);
+  assert.equal(s.clues, null);
+  assert.equal(s.logged, null);
+  assert.equal(s.toasted, null);
+  // a tab with no state yet is fine
+  await f.on.committed({ tabId: 7, frameId: 0, url: "https://a.com/v" });
+});
