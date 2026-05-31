@@ -494,3 +494,26 @@ test("openForm from the page opens the popup, else a popup window for the tab", 
 // Final review fixes
 const MENTALIST = { show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed", year: null };
 const tabState = (f, id) => f.chrome.storage.session.data[`tab:${id}`];
+
+test("I1: Set season on a season-less episode leaves the tab logged, not stuck on ?", async () => {
+  for (const typed of ["The Mentalist", "Mentalist"]) {
+    const f = await boot({ tabs: { 1: NETFLIX } });
+    await withClues(f, 1, MENTALIST);
+    assert.equal(lastBadge(f, 1).text, "?");
+    const r = await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: typed, season: 3, episode: 6 } });
+    assert.equal(r.result, "queued");
+    assert.deepEqual(lastBadge(f, 1), { text: "✓", color: "#22C55E", title: "Logged The Mentalist · S3 E6 — saves when Watchwise is open" });
+    const s = tabState(f, 1);
+    assert.equal(s.clues.season, 3);
+    assert.equal(s.clues.seasonFrom, "memory");
+    assert.equal(s.toasted, s.logged.key);
+    // the page reader repeats the season-less clues: memory fills them, still logged, no new toast
+    const before = toasts(f).length;
+    await withClues(f, 1, MENTALIST);
+    assert.equal(lastBadge(f, 1).text, "✓");
+    assert.equal(toasts(f).length, before);
+    // 85% doesn't queue it a second time
+    await watch(f, 1);
+    assert.equal(f.chrome.storage.local.data.queue.length, 1, typed);
+  }
+});
