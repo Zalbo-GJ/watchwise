@@ -624,3 +624,22 @@ test("M5: a dedupe hit at 85% marks the tab logged with the queued item", async 
   await watch(f, 1);
   assert.deepEqual(lastBadge(f, 1), { text: "✓", color: "#22C55E", title: "Saved to Watchwise" });
 });
+
+test("M6: Set season opens the form asking to focus the season", async () => {
+  let f = await boot({ tabs: { 1: NETFLIX } });
+  await f.send({ type: "openForm", correcting: true, focus: "season" }, { tab: { id: 1 } });
+  const flag = f.chrome.storage.session.data.formFocus;
+  assert.equal(flag.field, "season");
+  assert.equal(flag.tabId, 1);
+  assert.ok(Math.abs(flag.at - Date.now()) < 5000);
+
+  f = await boot({ tabs: { 1: NETFLIX }, openPopup: () => { throw new Error("no"); } });
+  await f.send({ type: "openForm", focus: "season" }, { tab: { id: 1 } });
+  assert.equal(f.calls.windows[0].url, "chrome-extension://id/popup.html?tab=1&focus=season");
+  // no hint: no flag
+  f = await boot({ tabs: { 1: NETFLIX } });
+  await f.send({ type: "openForm" }, { tab: { id: 1 } });
+  assert.equal(f.chrome.storage.session.data.formFocus, undefined);
+});
+
+const WW = (id) => ({ id, url: "http://localhost:3010/#/x" });
