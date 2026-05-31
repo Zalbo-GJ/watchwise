@@ -677,3 +677,17 @@ test("appRequest: search with no answer in 5000 ms -> timeout", async (t) => {
   t.mock.timers.tick(1);
   assert.deepEqual(await p, { ok: false, error: "timeout" });
 });
+
+test("appRequest: seasons get 15000 ms before timeout", async (t) => {
+  const f = await boot({ sendMessage: () => new Promise(() => {}) });
+  f.chrome.tabs.query = async () => [WW(7)];
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let done = false;
+  const p = f.send({ type: "appRequest", op: "seasons", tvId: 3 }).then((r) => { done = true; return r; });
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  t.mock.timers.tick(14999);
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.equal(done, false);
+  t.mock.timers.tick(1);
+  assert.deepEqual(await p, { ok: false, error: "timeout" });
+});
