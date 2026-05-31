@@ -525,3 +525,20 @@ test("I1: a manual log for another episode leaves season-less clues alone", asyn
   assert.equal(tabState(f, 1).clues.season, null);
   assert.equal(lastBadge(f, 1).text, "?");
 });
+
+test("I2: Wrong? then a corrected log declines the wrong detection and follows the typed episode", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  assert.deepEqual(await f.send({ type: "openForm", correcting: true }, { tab: { id: 1 } }), { ok: true });
+  const r = await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 2, episode: 4 } });
+  assert.equal(r.result, "queued");
+  assert.equal(tabState(f, 1).clues.episode, 4);
+  assert.equal(tabState(f, 1).correctingKey, null);
+  assert.deepEqual(lastBadge(f, 1), { text: "✓", color: "#22C55E", title: "Logged Dark · S2 E4 — saves when Watchwise is open" });
+  await watch(f, 1);
+  assert.equal(f.chrome.storage.local.data.queue.length, 1);
+  // the reader still says E3: declined, so 85% doesn't save it
+  await withClues(f, 1, DARK3);
+  await watch(f, 1);
+  assert.deepEqual(f.chrome.storage.local.data.queue.map((d) => d.episode), [4]);
+});
