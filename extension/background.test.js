@@ -708,3 +708,10 @@ test("appRequest: tries tabs newest first, falls through a dead one", async () =
   assert.deepEqual(r, { ok: true, data: [{ id: 2 }] });
   assert.deepEqual(f.calls.sent.filter((s) => s.msg.type === "appRequest").map((s) => s.id), [8, 9]);
 });
+
+test("appRequest: tabs exist but none answer -> reload-app", async () => {
+  const f = await boot({ sendMessage: () => { throw new Error("no receiver"); } });
+  f.chrome.tabs.query = async () => [WW(7), WW(8)];
+  assert.deepEqual(await f.send({ type: "appRequest", op: "search", query: "dark" }), { ok: false, error: "reload-app" });
+  assert.equal(f.calls.sent.filter((s) => s.msg.type === "appRequest").length, 2);
+});
