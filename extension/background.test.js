@@ -395,3 +395,11 @@ test("toast: toasts off or not a card page skips the tab lookup after the first 
     assert.equal(toasts(f).length, 0);
   }
 });
+
+test("toast: season-less recognised toast says needsSeason", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, { show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed", year: null });
+  assert.equal(toasts(f).length, 1);
+  assert.equal(toasts(f)[0].msg.kind, "recognised");
+  assert.equal(toasts(f)[0].msg.needsSeason, true);
+});
