@@ -691,3 +691,20 @@ test("appRequest: seasons get 15000 ms before timeout", async (t) => {
   t.mock.timers.tick(1);
   assert.deepEqual(await p, { ok: false, error: "timeout" });
 });
+
+test("appRequest: tries tabs newest first, falls through a dead one", async () => {
+  const f = await boot({
+    sendMessage: (id) => {
+      if (id === 7) throw new Error("no receiver");
+      return { ok: true, data: [{ id: 2 }] };
+    },
+  });
+  f.chrome.tabs.query = async () => [{ ...WW(7), lastAccessed: 100 }, { ...WW(8), lastAccessed: 900 }, { ...WW(9), lastAccessed: 500 }];
+  f.chrome.tabs.sendMessage = ((orig) => async (id, msg, o) => {
+    if (id === 8) { f.calls.sent.push({ id, msg, opts: o }); throw new Error("orphaned"); }
+    return orig(id, msg, o);
+  })(f.chrome.tabs.sendMessage);
+  const r = await f.send({ type: "appRequest", op: "search", query: "dark" });
+  assert.deepEqual(r, { ok: true, data: [{ id: 2 }] });
+  assert.deepEqual(f.calls.sent.filter((s) => s.msg.type === "appRequest").map((s) => s.id), [8, 9]);
+});
