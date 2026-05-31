@@ -459,3 +459,23 @@ test("queued from a tab: logged state, logged badge and toast (auto-queue, card,
   await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 2, episode: 3 } });
   assert.equal(toasts(f).filter((t) => t.msg.kind === "logged").length, 1);
 });
+
+test("ack saved: logged tabs get the saved badge; a closed tab is skipped", async () => {
+  const tabs = { 1: NETFLIX, 2: { ...NETFLIX, id: 2 } };
+  const f = await boot({ tabs });
+  await withClues(f, 1, DARK3);
+  await watch(f, 1);
+  const id1 = f.chrome.storage.local.data.queue[0].id;
+  await withClues(f, 2, { ...DARK3, episode: 5 });
+  await watch(f, 2);
+  const id2 = f.chrome.storage.local.data.queue[1].id;
+  // tab 2 closes
+  delete tabs[2];
+  await f.on.removed(2);
+  const n = tabCalls(f).length;
+  assert.deepEqual(await f.send({ type: "ack", id: id2, result: "saved" }), { ok: true });
+  assert.equal(tabCalls(f).length, n); // nothing for the closed tab
+  assert.deepEqual(await f.send({ type: "ack", id: id1, result: "saved" }), { ok: true });
+  assert.deepEqual(lastBadge(f, 1), { text: "✓", color: "#22C55E", title: "Saved to Watchwise" });
+  assert.ok(tabCalls(f).slice(n).every((b) => b.tabId === 1));
+});
