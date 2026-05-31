@@ -423,3 +423,39 @@ test("toast: none on a site that isn't switched on, or with toasts off; badge st
   await withClues(f, 2, DARK3, "a.com");
   assert.equal(toasts(f).length, 1);
 });
+
+test("queued from a tab: logged state, logged badge and toast (auto-queue, card, manualLog)", async () => {
+  // Netflix auto-queue at 85%
+  let f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  await watch(f, 1);
+  const q = f.chrome.storage.local.data.queue;
+  assert.equal(q.length, 1);
+  assert.equal(f.chrome.storage.session.data["tab:1"].logged.id, q[0].id);
+  assert.deepEqual(lastBadge(f, 1), { text: "✓", color: "#22C55E", title: "Logged Dark · S2 E3 — saves when Watchwise is open" });
+  const logged = toasts(f).filter((t) => t.msg.kind === "logged");
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0].msg.detection.id, q[0].id);
+
+  // card confirm (after Alt+Shift+W ask)
+  f = await boot({ tabs: { 1: NETFLIX }, active: 1 });
+  await withClues(f, 1, DARK3);
+  await f.on.command("log-now");
+  const asked = asks(f)[0].msg.detection;
+  await f.send({ type: "confirm", answer: "yes", detection: asked }, { tab: { id: 1 } });
+  assert.equal(f.chrome.storage.session.data["tab:1"].logged.id, asked.id);
+  assert.equal(toasts(f).filter((t) => t.msg.kind === "logged").length, 1);
+  assert.equal(lastBadge(f, 1).text, "✓");
+
+  // manualLog from the popup with a tabId
+  f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  assert.equal((await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 2, episode: 3 } })).result, "queued");
+  const id = f.chrome.storage.local.data.queue[0].id;
+  assert.equal(f.chrome.storage.session.data["tab:1"].logged.id, id);
+  assert.equal(toasts(f).filter((t) => t.msg.kind === "logged").length, 1);
+  assert.equal(lastBadge(f, 1).text, "✓");
+  // "already" is not logged again
+  await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 2, episode: 3 } });
+  assert.equal(toasts(f).filter((t) => t.msg.kind === "logged").length, 1);
+});
