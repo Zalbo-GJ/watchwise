@@ -479,3 +479,18 @@ test("ack saved: logged tabs get the saved badge; a closed tab is skipped", asyn
   assert.deepEqual(lastBadge(f, 1), { text: "✓", color: "#22C55E", title: "Saved to Watchwise" });
   assert.ok(tabCalls(f).slice(n).every((b) => b.tabId === 1));
 });
+
+test("openForm from the page opens the popup, else a popup window for the tab", async () => {
+  let f = await boot({ tabs: { 1: NETFLIX } });
+  assert.deepEqual(await f.send({ type: "openForm" }, { tab: { id: 1 } }), { ok: true });
+  assert.equal(f.calls.openPopup, 1);
+  assert.equal(f.calls.windows.length, 0);
+
+  f = await boot({ tabs: { 1: NETFLIX }, openPopup: () => { throw new Error("no"); } });
+  await f.send({ type: "openForm" }, { tab: { id: 1 } });
+  assert.deepEqual(f.calls.windows, [{ url: "chrome-extension://id/popup.html?tab=1", type: "popup", width: 380, height: 600 }]);
+});
+
+// Final review fixes
+const MENTALIST = { show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed", year: null };
+const tabState = (f, id) => f.chrome.storage.session.data[`tab:${id}`];
