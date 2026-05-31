@@ -715,3 +715,20 @@ test("appRequest: tabs exist but none answer -> reload-app", async () => {
   assert.deepEqual(await f.send({ type: "appRequest", op: "search", query: "dark" }), { ok: false, error: "reload-app" });
   assert.equal(f.calls.sent.filter((s) => s.msg.type === "appRequest").length, 2);
 });
+
+test("appRequest: not queued behind serial work; closed popup does not throw", async () => {
+  const f = await boot({ sendMessage: () => ({ ok: true, data: [] }) });
+  f.chrome.tabs.query = async () => [WW(7)];
+  await new Promise((r) => setTimeout(r, 20)); // let boot-time serial jobs finish first
+  let release;
+  f.chrome.storage.local.get = () => new Promise((r) => { release = r; });
+  f.send({ type: "ack", id: "x", result: "saved" }); // stalls the serial chain
+  const r = await f.send({ type: "appRequest", op: "search", query: "ab" });
+  assert.equal(r.ok, true);
+  release({});
+  let threw = false;
+  const ret = f.on.message({ type: "appRequest", op: "search", query: "ab" }, {}, () => { threw = true; throw new Error("port closed"); });
+  assert.equal(ret, true);
+  await new Promise((r2) => setTimeout(r2, 20));
+  assert.equal(threw, true);
+});
