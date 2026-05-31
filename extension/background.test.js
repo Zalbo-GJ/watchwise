@@ -374,3 +374,24 @@ test("toast: a direct clue change to the next episode gets its own recognised to
   await withClues(f, 1, { ...DARK3, episode: 4 });
   assert.equal(toasts(f).length, 2);
 });
+
+test("toast: toasts off or not a card page skips the tab lookup after the first message", async () => {
+  for (const opts of [
+    { tabs: { 1: NETFLIX }, local: { settings: { toasts: false } } },
+    { tabs: { 2: { id: 2, url: "https://a.com/v" } } },
+  ]) {
+    const f = await boot(opts);
+    const id = Number(Object.keys(opts.tabs)[0]);
+    let gets = 0;
+    const get = f.chrome.tabs.get;
+    f.chrome.tabs.get = (t) => { gets++; return get(t); };
+    await withClues(f, id, DARK3, id === 1 ? "netflix" : "a.com");
+    const first = gets;
+    for (let t = 0; t < 5; t++) {
+      await f.send({ type: "progress", key: "v", currentTime: t, duration: 1000 }, { tab: { id } });
+    }
+    assert.equal(gets, first);
+    assert.ok(first <= 1);
+    assert.equal(toasts(f).length, 0);
+  }
+});
