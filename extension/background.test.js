@@ -365,3 +365,12 @@ test("toast: recognised once per detection; not after a worker restart; again fo
   await g.send({ type: "progress", key: "next", currentTime: 30, duration: 1000 }, { tab: { id: 1 } });
   assert.equal(lastBadge(g, 1).text, "4%");
 });
+
+test("toast: a direct clue change to the next episode gets its own recognised toast", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  await withClues(f, 1, { ...DARK3, episode: 4 });
+  assert.deepEqual(toasts(f).map((t) => t.msg.detection.episode), [3, 4]);
+  await withClues(f, 1, { ...DARK3, episode: 4 });
+  assert.equal(toasts(f).length, 2);
+});
