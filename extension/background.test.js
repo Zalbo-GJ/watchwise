@@ -517,3 +517,11 @@ test("I1: Set season on a season-less episode leaves the tab logged, not stuck o
     assert.equal(f.chrome.storage.local.data.queue.length, 1, typed);
   }
 });
+
+test("I1: a manual log for another episode leaves season-less clues alone", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, MENTALIST);
+  await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "The Mentalist", season: 3, episode: 7 } });
+  assert.equal(tabState(f, 1).clues.season, null);
+  assert.equal(lastBadge(f, 1).text, "?");
+});
