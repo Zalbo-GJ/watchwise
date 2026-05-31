@@ -542,3 +542,13 @@ test("I2: Wrong? then a corrected log declines the wrong detection and follows t
   await watch(f, 1);
   assert.deepEqual(f.chrome.storage.local.data.queue.map((d) => d.episode), [4]);
 });
+
+test("I2: correcting to a different show declines the old one; clues stay", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  await f.send({ type: "openForm", correcting: true }, { tab: { id: 1 } });
+  await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Breaking Bad", season: 1, episode: 1 } });
+  assert.equal(tabState(f, 1).clues.show, "Dark");
+  await watch(f, 1);
+  assert.deepEqual(f.chrome.storage.local.data.queue.map((d) => d.show), ["Breaking Bad"]);
+});
