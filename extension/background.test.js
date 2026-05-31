@@ -665,3 +665,15 @@ test("appRequest: asks only the first tab and returns its answer", async () => {
   assert.equal(reqs[0].msg.query, "dark");
   assert.ok(reqs[0].msg.reqId);
 });
+
+test("appRequest: search with no answer in 5000 ms -> timeout", async (t) => {
+  const f = await boot({ sendMessage: () => new Promise(() => {}) });
+  f.chrome.tabs.query = async () => [WW(7)];
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const p = f.send({ type: "appRequest", op: "search", query: "dark" });
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  t.mock.timers.tick(4999);
+  await Promise.resolve();
+  t.mock.timers.tick(1);
+  assert.deepEqual(await p, { ok: false, error: "timeout" });
+});
