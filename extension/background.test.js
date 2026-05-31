@@ -651,3 +651,17 @@ test("appRequest: no Watchwise tab -> no-app", async () => {
   assert.deepEqual(await f.send({ type: "appRequest", op: "search", query: "x" }), { ok: false, error: "no-app" });
   assert.deepEqual(q, { url: "http://localhost:3010/*", discarded: false });
 });
+
+test("appRequest: asks only the first tab and returns its answer", async () => {
+  const f = await boot({ sendMessage: () => ({ ok: true, data: [{ id: 1 }] }) });
+  f.chrome.tabs.query = async () => [WW(7), WW(8)];
+  const r = await f.send({ type: "appRequest", op: "search", query: "dark" });
+  assert.deepEqual(r, { ok: true, data: [{ id: 1 }] });
+  const reqs = f.calls.sent.filter((s) => s.msg.type === "appRequest");
+  assert.equal(reqs.length, 1);
+  assert.equal(reqs[0].id, 7);
+  assert.deepEqual(reqs[0].opts, { frameId: 0 });
+  assert.equal(reqs[0].msg.op, "search");
+  assert.equal(reqs[0].msg.query, "dark");
+  assert.ok(reqs[0].msg.reqId);
+});
