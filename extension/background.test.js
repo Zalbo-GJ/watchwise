@@ -403,3 +403,23 @@ test("toast: season-less recognised toast says needsSeason", async () => {
   assert.equal(toasts(f)[0].msg.kind, "recognised");
   assert.equal(toasts(f)[0].msg.needsSeason, true);
 });
+
+test("toast: none on a site that isn't switched on, or with toasts off; badge still set", async () => {
+  const tabs = { 1: NETFLIX, 2: { id: 2, url: "https://a.com/v" } };
+  let f = await boot({ tabs });
+  await withClues(f, 2, DARK3, "a.com");
+  assert.equal(toasts(f).length, 0);
+  assert.equal(lastBadge(f, 2).text, "0%");
+
+  f = await boot({ tabs, local: { settings: { toasts: false } } });
+  await withClues(f, 1, DARK3);
+  await watch(f, 1); // auto-queues at 85%
+  assert.equal(f.chrome.storage.local.data.queue.length, 1);
+  assert.equal(toasts(f).length, 0);
+  assert.equal(lastBadge(f, 1).text, "✓");
+
+  // switched-on site toasts
+  f = await boot({ tabs, local: { sites: { "https://a.com": { players: [] } } } });
+  await withClues(f, 2, DARK3, "a.com");
+  assert.equal(toasts(f).length, 1);
+});
