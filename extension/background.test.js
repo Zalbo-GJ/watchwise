@@ -986,3 +986,37 @@ test("rate: ignored for an undone item", async () => {
   await f.send({ type: "rate", id: "card1", rating: 5, detection: { ...rec, id: "card1" } }, { tab: { id: 1 } });
   assert.deepEqual(f.chrome.storage.local.data.queue || [], []);
 });
+
+test("watchlist menu: queues a want once, notifies; null target falls back to the form", async () => {
+  const TMDB = { id: 7, url: "https://www.themoviedb.org/movie/27205-inception", title: "Inception (2010) — The Movie Database (TMDB)" };
+  const f = await boot({ tabs: { 7: TMDB, 1: NETFLIX } });
+  const info = { menuItemId: "add-to-watchlist", pageUrl: TMDB.url };
+  await f.on.menu(info, TMDB);
+  let q = f.chrome.storage.local.data.queue;
+  assert.equal(q.length, 1);
+  assert.equal(q[0].action, "want");
+  assert.equal(q[0].tmdbId, 27205);
+  assert.equal(q[0].mediaType, "movie");
+  assert.equal(q[0].kind, "movie");
+  assert.equal(q[0].show, "Inception");
+  assert.equal(q[0].site, "watchlist");
+  assert.equal(q[0].confirmed, true);
+  assert.ok(q[0].id && q[0].watchedAt);
+  assert.equal(f.calls.notes.length, 1);
+  assert.equal(f.calls.notes[0].title, "Added to your watchlist");
+  assert.equal(f.calls.notes[0].iconUrl, "icons/icon128.png");
+  await f.on.menu(info, TMDB);
+  assert.equal(f.chrome.storage.local.data.queue.length, 1);
+  assert.equal(f.calls.notes.length, 1);
+  // a TV want has no season and survives a restart purge
+  const TV = { id: 8, url: "https://www.themoviedb.org/tv/1396", title: "Breaking Bad - TMDB" };
+  f.chrome.storage.local.data.queue = [];
+  await f.on.menu({ menuItemId: "add-to-watchlist" }, TV);
+
+  // nothing recognisable: the prefill form opens instead
+  await f.on.menu({ menuItemId: "add-to-watchlist" }, NETFLIX);
+  assert.equal(f.calls.openPopup, 1);
+  const f2 = await boot({ local: { queue: structuredClone(f.chrome.storage.local.data.queue) } });
+  await f2.send({ type: "noop" });
+  assert.equal(f2.chrome.storage.local.data.queue.length, 1);
+});
