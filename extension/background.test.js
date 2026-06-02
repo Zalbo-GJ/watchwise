@@ -791,3 +791,14 @@ test("undoLog: a different title logged while X plays doesn't decline X", async 
   await watch(f, 1);
   assert.deepEqual(f.chrome.storage.local.data.queue.map((d) => d.show), ["Dark"]);
 });
+
+test("undoLog from another tab (queue Remove) clears the tab that logged it", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX, 2: { id: 2, url: "https://a.com/x" } } });
+  await withClues(f, 1, DARK3);
+  const r = await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 2, episode: 3 } });
+  assert.deepEqual(await f.send({ type: "undoLog", id: r.id, tabId: 2 }), { result: "undone" });
+  assert.equal(tabState(f, 1).logged, null);
+  assert.notEqual(lastBadge(f, 1).text, "✓");
+  await watch(f, 1);
+  assert.deepEqual(f.chrome.storage.local.data.queue, []);
+});
