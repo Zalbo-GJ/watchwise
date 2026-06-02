@@ -833,3 +833,23 @@ test("global badge: queueing shows the count without a tabId", async () => {
   assert.equal(title.title, "1 waiting to sync");
   assert.equal(f.calls.badge.filter((b) => b.api === "color" && b.tabId === undefined).at(-1).color, "#7c3aed");
 });
+
+test("global badge: a tab with no status clears its own text and shows the global title", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX }, local: { queue: [{ id: "q", site: "a.com", kind: "movie", title: "X", watchedAt: new Date().toISOString() }] } });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(f.calls.badge.filter((b) => b.api === "text" && b.tabId === undefined).at(-1).text, "1");
+  await f.send({ type: "clues", site: "netflix", parsed: { show: "Dark", season: 2, episode: 3, episodeTitle: "A", year: null } }, { tab: { id: 1 } });
+  await f.send({ type: "clues", site: "netflix", parsed: null }, { tab: { id: 1 } });
+  const last = (api) => f.calls.badge.filter((b) => b.api === api && b.tabId === 1).at(-1);
+  assert.equal(last("text").text, null);
+  assert.equal(last("title").title, "1 waiting to sync");
+  assert.equal(last("color").color, "#7c3aed"); // tab colour must not override the global violet
+  // queue grows: the none tab's hover title follows
+  await f.chrome.storage.local.set({ queue: [...f.chrome.storage.local.data.queue, { id: "q2", site: "a.com", kind: "movie", title: "Y", watchedAt: new Date().toISOString() }] });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(last("title").title, "2 waiting to sync");
+  assert.equal(f.chrome.storage.session.data["tab:1"].badge.title, "2 waiting to sync");
+});
+
+const settle = () => new Promise((r) => setTimeout(r, 20));
+const queueItem = (id) => ({ id, site: "a.com", kind: "movie", title: "Heat", watchedAt: new Date().toISOString() });
