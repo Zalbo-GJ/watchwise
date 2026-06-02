@@ -1037,3 +1037,24 @@ const localToday = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 const UP = () => [{ tmdbId: 7, show: "Dark", season: 2, episode: 6, name: "N", airDate: localToday() }];
+
+test("episode alerts: due item notifies once, not again", async () => {
+  const f = await boot({ local: { upcoming: UP() } });
+  f.on.startup();
+  await settle();
+  const eps = () => f.calls.notes.filter((n) => String(n.id).startsWith("ep:"));
+  assert.equal(eps().length, 1);
+  assert.equal(eps()[0].id, "ep:7:2:6");
+  assert.equal(eps()[0].title, "New episode");
+  assert.equal(eps()[0].message, "Dark S2 E6 is out");
+  assert.equal(eps()[0].iconUrl, "icons/icon128.png");
+  assert.ok(f.calls.alarms.some((a) => a.name === "episodes" && a.periodInMinutes === 1440));
+  f.on.startup();
+  await settle();
+  assert.equal(eps().length, 1);
+  // second worker run with the stored state also stays quiet
+  const f2 = await boot({ local: structuredClone(f.chrome.storage.local.data) });
+  f2.on.startup();
+  await settle();
+  assert.equal(f2.calls.notes.filter((n) => String(n.id).startsWith("ep:")).length, 0);
+});
