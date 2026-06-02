@@ -812,3 +812,13 @@ test("manualLog correcting: already/invalid leave no correctingKey behind", asyn
   assert.equal((await f.send({ type: "manualLog", tabId: 1, correcting: true, detection: { kind: "movie", show: " " } })).result, "invalid");
   assert.ok(!tabState(f, 1).correctingKey);
 });
+
+test("openForm correcting (Wrong?) asks the form to focus Title", async () => {
+  let f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  await f.send({ type: "openForm", correcting: true }, { tab: { id: 1 } });
+  assert.equal(f.chrome.storage.session.data.formFocus.field, "title");
+  f = await boot({ tabs: { 1: NETFLIX }, openPopup: () => { throw new Error("no"); } });
+  await f.send({ type: "openForm", correcting: true }, { tab: { id: 1 } });
+  assert.equal(f.calls.windows[0].url, "chrome-extension://id/popup.html?tab=1&focus=title");
+});
