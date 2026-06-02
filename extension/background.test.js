@@ -942,3 +942,22 @@ test("background sync: a failing sync step doesn't skip the saved badge on ack",
   assert.equal(f.chrome.storage.session.data["tab:1"].badge.title, "Saved to Watchwise");
   assert.equal(warned.length, 1);
 });
+
+test("rate: sets rating while queued, queues a rate item after ack, bypasses dedupe", async () => {
+  const at = new Date().toISOString();
+  const item = { id: "q1", site: "netflix", kind: "episode", show: "Dark", season: 2, episode: 3, year: null, confirmed: true, watchedAt: at };
+  const f = await boot({ tabs: { 1: NETFLIX }, local: { queue: [item] } });
+  await f.send({ type: "rate", id: "q1", rating: 4 }, { tab: { id: 1 } });
+  assert.equal(f.chrome.storage.local.data.queue[0].rating, 4);
+  await f.send({ type: "ack", id: "q1", result: "saved" }, {});
+  assert.deepEqual(f.chrome.storage.local.data.queue, []);
+  await f.send({ type: "rate", id: "q1", rating: 5 }, { tab: { id: 1 } });
+  const q = f.chrome.storage.local.data.queue;
+  assert.equal(q.length, 1);
+  assert.equal(q[0].action, "rate");
+  assert.equal(q[0].ref, "q1");
+  assert.equal(q[0].rating, 5);
+  assert.equal(q[0].season, 2);
+  await f.send({ type: "rate", id: "nope", rating: 5 }, { tab: { id: 1 } });
+  assert.equal(f.chrome.storage.local.data.queue.length, 1);
+});
