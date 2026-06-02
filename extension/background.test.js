@@ -853,3 +853,28 @@ test("global badge: a tab with no status clears its own text and shows the globa
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
 const queueItem = (id) => ({ id, site: "a.com", kind: "movie", title: "Heat", watchedAt: new Date().toISOString() });
+
+test("background sync: queue grows with no app tab -> alarm opens an inactive sync tab, acks close it", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await f.send({ type: "confirm", answer: "yes", detection: queueItem("s1") }, { tab: { id: 1 } });
+  await settle();
+  const alarm = f.calls.alarms.at(-1);
+  assert.equal(alarm.name, "sync");
+  assert.ok(alarm.when >= Date.now() + 14000);
+  assert.equal(f.calls.created.length, 0); // debounced
+  await f.on.alarm({ name: "sync", scheduledTime: alarm.when });
+  // the alarm fired early in real time: re-armed, not opened
+  assert.equal(f.calls.created.length, 0);
+  const st = f.chrome.storage.session.data.syncTab;
+  f.chrome.storage.session.data.syncTab = { ...st, pendingAt: Date.now() - 1 };
+  await f.on.alarm({ name: "sync" });
+  assert.deepEqual(f.calls.created, [{ url: "http://localhost:3010/#/shelf?sync=1", active: false, windowId: 42 }]);
+  const tabId = f.chrome.storage.session.data.syncTab.tabId;
+  assert.equal(tabId, 501);
+  // the bridge reports ready, the app acks the item, the tab closes
+  await f.send({ type: "appReady" }, { tab: { id: tabId } });
+  assert.ok(f.chrome.storage.session.data.syncTab.readyAt > 0);
+  await f.send({ type: "ack", id: "s1", result: "saved" }, { tab: { id: tabId } });
+  assert.deepEqual(f.calls.removed, [tabId]);
+  assert.equal(f.chrome.storage.session.data.syncTab.tabId, null);
+});
