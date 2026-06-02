@@ -781,3 +781,13 @@ test("manualLog correcting (popup Not right?): the wrong detection is declined, 
   await watch(g, 1);
   assert.deepEqual(g.chrome.storage.local.data.queue.map((d) => d.show).sort(), ["Dark", "Heat"]);
 });
+
+test("undoLog: a different title logged while X plays doesn't decline X", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  const r = await f.send({ type: "manualLog", tabId: 1, detection: { kind: "movie", show: "Heat" } });
+  assert.deepEqual(await f.send({ type: "undoLog", id: r.id, tabId: 1 }), { result: "undone" });
+  assert.equal(tabState(f, 1).logged, null);
+  await watch(f, 1);
+  assert.deepEqual(f.chrome.storage.local.data.queue.map((d) => d.show), ["Dark"]);
+});
