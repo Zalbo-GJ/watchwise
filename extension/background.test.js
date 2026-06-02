@@ -961,3 +961,20 @@ test("rate: sets rating while queued, queues a rate item after ack, bypasses ded
   await f.send({ type: "rate", id: "nope", rating: 5 }, { tab: { id: 1 } });
   assert.equal(f.chrome.storage.local.data.queue.length, 1);
 });
+
+test("rate: a deduped Yes rates the already-tracked item (queued, then acked)", async () => {
+  const at = new Date().toISOString();
+  const first = { id: "q1", site: "netflix", kind: "episode", show: "Dark", season: 2, episode: 3, year: null, confirmed: true, watchedAt: at };
+  const card = { ...first, id: "card1" };
+  const f = await boot({ tabs: { 1: NETFLIX }, local: { queue: [first] } });
+  await f.send({ type: "confirm", answer: "yes", detection: card }, { tab: { id: 1 } });
+  assert.equal(f.chrome.storage.local.data.queue.length, 1); // deduped
+  await f.send({ type: "rate", id: "card1", rating: 4, detection: card }, { tab: { id: 1 } });
+  assert.equal(f.chrome.storage.local.data.queue[0].rating, 4);
+  await f.send({ type: "ack", id: "q1", result: "saved" }, {});
+  await f.send({ type: "rate", id: "card1", rating: 2, detection: card }, { tab: { id: 1 } });
+  const q = f.chrome.storage.local.data.queue;
+  assert.equal(q.length, 1);
+  assert.equal(q[0].ref, "q1");
+  assert.equal(q[0].rating, 2);
+});
