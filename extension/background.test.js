@@ -909,3 +909,16 @@ test("background sync: a failed load backs off with the waiting title; the user'
   assert.equal(f.chrome.storage.session.data.syncTab.backoffUntil, 0);
   assert.equal(title(), "1 waiting to sync");
 });
+
+test("background sync: an activated sync tab is adopted and never closed", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await f.chrome.storage.local.set({ queue: [queueItem("s5")] });
+  await settle();
+  f.chrome.storage.session.data.syncTab = { ...f.chrome.storage.session.data.syncTab, pendingAt: Date.now() - 1 };
+  await f.on.alarm({ name: "sync" });
+  const tabId = f.chrome.storage.session.data.syncTab.tabId;
+  await f.on.activated({ tabId, windowId: 42 });
+  await f.send({ type: "ack", id: "s5", result: "saved" }, { tab: { id: tabId } });
+  assert.deepEqual(f.calls.removed, []);
+  assert.equal(f.chrome.storage.session.data.syncTab.tabId, null);
+});
