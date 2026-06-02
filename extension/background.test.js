@@ -1020,3 +1020,20 @@ test("watchlist menu: queues a want once, notifies; null target falls back to th
   await f2.send({ type: "noop" });
   assert.equal(f2.chrome.storage.local.data.queue.length, 1);
 });
+
+test("history: queued log is recorded, undo clears it", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  const r = await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 2, episode: 3 } });
+  assert.equal(r.result, "queued");
+  assert.deepEqual(f.chrome.storage.local.data.history.map((h) => h.id), [r.id]);
+  assert.deepEqual(await f.send({ type: "undoLog", id: r.id, tabId: 1 }), { result: "undone" });
+  assert.deepEqual(f.chrome.storage.local.data.history, []);
+});
+
+const localToday = () => {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+const UP = () => [{ tmdbId: 7, show: "Dark", season: 2, episode: 6, name: "N", airDate: localToday() }];
