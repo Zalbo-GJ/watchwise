@@ -749,3 +749,20 @@ test("undoLog: a queued item is removed, the tab forgets it and won't auto-log i
   await watch(f, 1);
   assert.deepEqual(f.chrome.storage.local.data.queue, []);
 });
+
+test("undoLog: already synced is gone; unknown tab or id doesn't throw", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  const r = await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 2, episode: 3 } });
+  await f.send({ type: "ack", id: r.id, result: "saved" });
+  assert.deepEqual(await f.send({ type: "undoLog", id: r.id, tabId: 1 }), { result: "gone" });
+  assert.equal(f.chrome.storage.session.data["tab:1"].logged.id, r.id); // left as saved
+  // neither queued nor synced (e.g. removed already)
+  assert.deepEqual(await f.send({ type: "undoLog", id: "nope", tabId: 42 }), { result: "missing" });
+  const g = await boot({ tabs: { 1: NETFLIX } });
+  const m = await g.send({ type: "manualLog", tabId: 1, detection: { kind: "movie", show: "Heat" } });
+  // the tab closed before Undo: the item still comes out of the queue
+  delete g.chrome.storage.session.data["tab:1"];
+  assert.deepEqual(await g.send({ type: "undoLog", id: m.id, tabId: 77 }), { result: "undone" });
+  assert.deepEqual(g.chrome.storage.local.data.queue, []);
+});
