@@ -766,3 +766,18 @@ test("undoLog: already synced is gone; unknown tab or id doesn't throw", async (
   assert.deepEqual(await g.send({ type: "undoLog", id: m.id, tabId: 77 }), { result: "undone" });
   assert.deepEqual(g.chrome.storage.local.data.queue, []);
 });
+
+test("manualLog correcting (popup Not right?): the wrong detection is declined, 85% skips it", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  const r = await f.send({ type: "manualLog", tabId: 1, correcting: true, detection: { kind: "movie", show: "Heat" } });
+  assert.equal(r.result, "queued");
+  await watch(f, 1);
+  assert.deepEqual(f.chrome.storage.local.data.queue.map((d) => d.show), ["Heat"]);
+  // without the flag, a different title leaves the detection to auto-log
+  const g = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(g, 1, DARK3);
+  await g.send({ type: "manualLog", tabId: 1, detection: { kind: "movie", show: "Heat" } });
+  await watch(g, 1);
+  assert.deepEqual(g.chrome.storage.local.data.queue.map((d) => d.show).sort(), ["Dark", "Heat"]);
+});
