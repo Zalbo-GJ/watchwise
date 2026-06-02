@@ -732,3 +732,20 @@ test("appRequest: not queued behind serial work; closed popup does not throw", a
   await new Promise((r2) => setTimeout(r2, 20));
   assert.equal(threw, true);
 });
+
+test("undoLog: a queued item is removed, the tab forgets it and won't auto-log it again", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  const r = await f.send({ type: "manualLog", tabId: 1, detection: { kind: "episode", show: "Dark", season: 2, episode: 3 } });
+  assert.equal(r.result, "queued");
+  assert.equal(f.chrome.storage.session.data["tab:1"].logged.id, r.id);
+  assert.deepEqual(await f.send({ type: "undoLog", id: r.id, tabId: 1 }), { result: "undone" });
+  assert.deepEqual(f.chrome.storage.local.data.queue, []);
+  const st = f.chrome.storage.session.data["tab:1"];
+  assert.equal(st.logged, null);
+  assert.equal(st.declined.length, 1);
+  assert.notEqual(lastBadge(f, 1).text, "✓");
+  // reaching 85% afterwards does not queue it again
+  await watch(f, 1);
+  assert.deepEqual(f.chrome.storage.local.data.queue, []);
+});
