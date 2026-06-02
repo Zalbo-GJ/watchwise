@@ -878,3 +878,14 @@ test("background sync: queue grows with no app tab -> alarm opens an inactive sy
   assert.deepEqual(f.calls.removed, [tabId]);
   assert.equal(f.chrome.storage.session.data.syncTab.tabId, null);
 });
+
+test("background sync: an app tab is live or bgSync is off -> no sync tab", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX }, local: { settings: { bgSync: false } } });
+  await f.chrome.storage.local.set({ queue: [queueItem("s2")] });
+  await settle();
+  assert.equal(f.calls.alarms.length, 0);
+  const g = await boot({ tabs: { 1: NETFLIX, 9: { id: 9, url: "http://localhost:3010/#/shelf" } }, active: 9 });
+  await g.chrome.storage.local.set({ queue: [queueItem("s3")] });
+  await settle();
+  assert.ok(g.calls.alarms.at(-1).when >= Date.now() + 110000); // only the 2 min stale check
+});
