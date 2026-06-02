@@ -978,3 +978,11 @@ test("rate: a deduped Yes rates the already-tracked item (queued, then acked)", 
   assert.equal(q[0].ref, "q1");
   assert.equal(q[0].rating, 2);
 });
+
+test("rate: ignored for an undone item", async () => {
+  const at = new Date().toISOString();
+  const rec = { id: "q1", site: "netflix", kind: "episode", show: "Dark", season: 2, episode: 3, watchedAt: at, result: "undone" };
+  const f = await boot({ tabs: { 1: NETFLIX }, local: { recent: [rec] } });
+  await f.send({ type: "rate", id: "card1", rating: 5, detection: { ...rec, id: "card1" } }, { tab: { id: 1 } });
+  assert.deepEqual(f.chrome.storage.local.data.queue || [], []);
+});
