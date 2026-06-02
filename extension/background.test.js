@@ -802,3 +802,13 @@ test("undoLog from another tab (queue Remove) clears the tab that logged it", as
   await watch(f, 1);
   assert.deepEqual(f.chrome.storage.local.data.queue, []);
 });
+
+test("manualLog correcting: already/invalid leave no correctingKey behind", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  await f.send({ type: "manualLog", tabId: 1, detection: { kind: "movie", show: "Heat" } });
+  assert.equal((await f.send({ type: "manualLog", tabId: 1, correcting: true, detection: { kind: "movie", show: "Heat" } })).result, "already");
+  assert.ok(!tabState(f, 1).correctingKey);
+  assert.equal((await f.send({ type: "manualLog", tabId: 1, correcting: true, detection: { kind: "movie", show: " " } })).result, "invalid");
+  assert.ok(!tabState(f, 1).correctingKey);
+});
