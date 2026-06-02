@@ -822,3 +822,14 @@ test("openForm correcting (Wrong?) asks the form to focus Title", async () => {
   await f.send({ type: "openForm", correcting: true }, { tab: { id: 1 } });
   assert.equal(f.calls.windows[0].url, "chrome-extension://id/popup.html?tab=1&focus=title");
 });
+
+test("global badge: queueing shows the count without a tabId", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  const d = { id: "g1", site: "a.com", kind: "movie", title: "Heat", watchedAt: new Date().toISOString() };
+  await f.send({ type: "confirm", answer: "yes", detection: d }, { tab: { id: 1 } });
+  const text = f.calls.badge.filter((b) => b.api === "text" && b.tabId === undefined).at(-1);
+  assert.equal(text.text, "1");
+  const title = f.calls.badge.filter((b) => b.api === "title" && b.tabId === undefined).at(-1);
+  assert.equal(title.title, "1 waiting to sync");
+  assert.equal(f.calls.badge.filter((b) => b.api === "color" && b.tabId === undefined).at(-1).color, "#7c3aed");
+});
