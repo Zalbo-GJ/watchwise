@@ -889,3 +889,23 @@ test("background sync: an app tab is live or bgSync is off -> no sync tab", asyn
   await settle();
   assert.ok(g.calls.alarms.at(-1).when >= Date.now() + 110000); // only the 2 min stale check
 });
+
+test("background sync: a failed load backs off with the waiting title; the user's own app tab clears it", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await f.chrome.storage.local.set({ queue: [queueItem("s4")] });
+  await settle();
+  f.chrome.storage.session.data.syncTab = { ...f.chrome.storage.session.data.syncTab, pendingAt: Date.now() - 1 };
+  await f.on.alarm({ name: "sync" });
+  const tabId = f.chrome.storage.session.data.syncTab.tabId;
+  await f.on.navError({ tabId, frameId: 0, error: "net::ERR_CONNECTION_REFUSED" });
+  await settle();
+  assert.deepEqual(f.calls.removed, [tabId]);
+  assert.ok(f.chrome.storage.session.data.syncTab.backoffUntil > Date.now() + 1700000);
+  const title = () => f.calls.badge.filter((b) => b.api === "title" && b.tabId === undefined).at(-1).title;
+  assert.equal(title(), "Waiting \u2014 start Watchwise to sync");
+  f.chrome.tabs.get = async (id) => ({ id, url: "http://localhost:3010/" });
+  await f.send({ type: "appReady" }, { tab: { id: 77 } });
+  await settle();
+  assert.equal(f.chrome.storage.session.data.syncTab.backoffUntil, 0);
+  assert.equal(title(), "1 waiting to sync");
+});
