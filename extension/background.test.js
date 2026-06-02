@@ -922,3 +922,23 @@ test("background sync: an activated sync tab is adopted and never closed", async
   assert.deepEqual(f.calls.removed, []);
   assert.equal(f.chrome.storage.session.data.syncTab.tabId, null);
 });
+
+test("background sync: a failing sync step doesn't skip the saved badge on ack", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await withClues(f, 1, DARK3);
+  await watch(f, 1);
+  await settle();
+  const id = f.chrome.storage.local.data.queue[0].id;
+  const warn = console.warn;
+  const warned = [];
+  console.warn = (...a) => warned.push(a);
+  const get = f.chrome.storage.session.get;
+  f.chrome.storage.session.get = async (k) => { if (k === "syncTab") throw new Error("boom"); return get(k); };
+  try {
+    await f.send({ type: "ack", id, result: "saved" }, { tab: { id: 9 } });
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(f.chrome.storage.session.data["tab:1"].badge.title, "Saved to Watchwise");
+  assert.equal(warned.length, 1);
+});
