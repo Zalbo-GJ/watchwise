@@ -1110,3 +1110,11 @@ test("confirm yes replies with the queue result", async () => {
   const bad = { id: "c3", site: "netflix", kind: "episode", show: "Dark", watchedAt: new Date().toISOString() };
   assert.deepEqual(await f.send({ type: "confirm", answer: "yes", detection: bad }, { tab: { id: 1 } }), { ok: true, result: "invalid" });
 });
+
+test("watchlist notification without a show name has no leading title", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  await f.on.menu({ menuItemId: "add-to-watchlist", linkUrl: "https://www.themoviedb.org/movie/27205", linkText: "" }, NETFLIX);
+  await settle();
+  assert.equal(f.calls.notes.length, 1);
+  assert.equal(f.calls.notes[0].message, "Saved once Watchwise syncs");
+});
