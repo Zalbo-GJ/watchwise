@@ -1065,3 +1065,12 @@ test("episode alerts: off with settings.episodeAlerts false", async () => {
   await settle();
   assert.equal(f.calls.notes.length, 0);
 });
+
+test("episode alerts: an upcoming message stores the list and checks", async () => {
+  const f = await boot();
+  const r = await f.send({ type: "upcoming", items: UP() }, { tab: { id: 3 } });
+  assert.deepEqual(r, { ok: true });
+  await settle();
+  assert.equal(f.chrome.storage.local.data.upcoming.length, 1);
+  assert.equal(f.calls.notes.filter((n) => String(n.id).startsWith("ep:")).length, 1);
+});
