@@ -1058,3 +1058,10 @@ test("episode alerts: due item notifies once, not again", async () => {
   await settle();
   assert.equal(f2.calls.notes.filter((n) => String(n.id).startsWith("ep:")).length, 0);
 });
+
+test("episode alerts: off with settings.episodeAlerts false", async () => {
+  const f = await boot({ local: { upcoming: UP(), settings: { episodeAlerts: false } } });
+  f.on.startup();
+  await settle();
+  assert.equal(f.calls.notes.length, 0);
+});
