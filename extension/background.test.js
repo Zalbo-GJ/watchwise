@@ -1083,3 +1083,12 @@ test("episode alerts: clicking opens the title page", async () => {
   await f.on.noteClick("other");
   assert.equal(f.calls.created.length, n);
 });
+
+test("startup with items already queued schedules a sync", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX }, local: { queue: [queueItem("w1")] } });
+  await settle();
+  const before = f.calls.alarms.filter((a) => a.name === "sync").length;
+  await f.on.startup();
+  await settle();
+  assert.ok(f.calls.alarms.filter((a) => a.name === "sync").length > before);
+});
