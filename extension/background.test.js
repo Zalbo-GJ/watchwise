@@ -1074,3 +1074,12 @@ test("episode alerts: an upcoming message stores the list and checks", async () 
   assert.equal(f.chrome.storage.local.data.upcoming.length, 1);
   assert.equal(f.calls.notes.filter((n) => String(n.id).startsWith("ep:")).length, 1);
 });
+
+test("episode alerts: clicking opens the title page", async () => {
+  const f = await boot();
+  await f.on.noteClick("ep:7:2:6");
+  assert.equal(f.calls.created.at(-1).url, "http://localhost:3010/#/title/tv/7");
+  const n = f.calls.created.length;
+  await f.on.noteClick("other");
+  assert.equal(f.calls.created.length, n);
+});
