@@ -1101,3 +1101,12 @@ test("switching bgSync back on schedules a sync for waiting items", async () => 
   await settle();
   assert.ok(f.calls.alarms.some((a) => a.name === "sync"));
 });
+
+test("confirm yes replies with the queue result", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX } });
+  const d = { id: "c1", site: "netflix", kind: "movie", show: "Heat", watchedAt: new Date().toISOString() };
+  assert.deepEqual(await f.send({ type: "confirm", answer: "yes", detection: d }, { tab: { id: 1 } }), { ok: true, result: "queued" });
+  assert.deepEqual(await f.send({ type: "confirm", answer: "yes", detection: { ...d, id: "c2" } }, { tab: { id: 1 } }), { ok: true, result: "already" });
+  const bad = { id: "c3", site: "netflix", kind: "episode", show: "Dark", watchedAt: new Date().toISOString() };
+  assert.deepEqual(await f.send({ type: "confirm", answer: "yes", detection: bad }, { tab: { id: 1 } }), { ok: true, result: "invalid" });
+});
