@@ -1092,3 +1092,12 @@ test("startup with items already queued schedules a sync", async () => {
   await settle();
   assert.ok(f.calls.alarms.filter((a) => a.name === "sync").length > before);
 });
+
+test("switching bgSync back on schedules a sync for waiting items", async () => {
+  const f = await boot({ tabs: { 1: NETFLIX }, local: { queue: [queueItem("w2")], settings: { bgSync: false } } });
+  await settle();
+  assert.equal(f.calls.alarms.filter((a) => a.name === "sync").length, 0);
+  await f.chrome.storage.local.set({ settings: { bgSync: true } });
+  await settle();
+  assert.ok(f.calls.alarms.some((a) => a.name === "sync"));
+});
