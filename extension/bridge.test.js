@@ -1,0 +1,30 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import "./bridge.js";
+
+function setup(queue = []) {
+  const posted = [];
+  const sent = [];
+  const listeners = {};
+  let changed;
+  const win = {
+    location: { origin: "http://localhost:3010" },
+    postMessage: (m, o) => posted.push([m, o]),
+    addEventListener: (t, f) => (listeners[t] = f),
+  };
+  const chromeApi = {
+    storage: {
+      local: { get: async () => ({ queue }) },
+      onChanged: { addListener: (f) => (changed = f) },
+    },
+    runtime: { sendMessage: async (m) => sent.push(m) },
+  };
+  const b = globalThis.Watchwise.createBridge(win, chromeApi);
+  return { win, posted, sent, listeners, changed: () => changed, b };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+test("posts hello on load to the page origin", () => {
+  const { posted } = setup();
+  assert.deepEqual(posted[0], [{ source: "watchwise-ext", type: "hello" }, "http://localhost:3010"]);
+});
