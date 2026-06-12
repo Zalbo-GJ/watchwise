@@ -430,3 +430,19 @@ test("formStart: closed only for a plain popup over a detected show", () => {
   assert.deepEqual(formStart({ detected: true, prefill: null, focus: "season" }), { open: true, focus: "season" });
   assert.deepEqual(formStart({ detected: false, prefill: { title: "X" }, focus: "season" }), { open: true, focus: "season" });
 });
+
+test("logNowInput: the detected item; a pick only when it is that title and type; year from the clues", () => {
+  const detected = { show: "Dark", kind: "episode", season: 2, episode: 3, year: 2017 };
+  const pick = { id: 70523, title: "Dark", mediaType: "tv", year: 2018 };
+  assert.deepEqual(logNowInput(detected, pick), {
+    kind: "episode", show: "Dark", season: 2, episode: 3, year: 2017, tmdbId: 70523, mediaType: "tv",
+  });
+  assert.equal(logNowInput({ ...detected, year: null }, pick).year, 2018);
+  const other = logNowInput(detected, { ...pick, title: "Heat" });
+  assert.equal("tmdbId" in other, false);
+  assert.equal(other.year, 2017);
+  assert.equal("tmdbId" in logNowInput(detected, { ...pick, mediaType: "movie" }), false);
+  assert.equal("tmdbId" in logNowInput(detected, null), false);
+  const film = logNowInput({ show: "Heat", kind: "movie", season: null, episode: null, year: null }, null);
+  assert.deepEqual(film, { kind: "movie", show: "Heat", season: null, episode: null, year: null });
+});
