@@ -339,3 +339,20 @@ test("posterUrl and typeLabel", () => {
   assert.equal(typeLabel("tv"), "Series");
   assert.equal(typeLabel("movie"), "Film");
 });
+
+test("buildManualDetection keeps tmdbId/mediaType and rejects a kind mismatch", () => {
+  const ep = buildManualDetection({ kind: "episode", show: "Breaking Bad", season: 1, episode: 2, tmdbId: 1396, mediaType: "tv" }, "manual", NOW, () => "i");
+  assert.equal(ep.detection.tmdbId, 1396);
+  assert.equal(ep.detection.mediaType, "tv");
+  const film = buildManualDetection({ kind: "movie", show: "Heat", tmdbId: 949, mediaType: "movie" }, "manual", NOW, () => "i");
+  assert.equal(film.detection.tmdbId, 949);
+  assert.equal(film.detection.mediaType, "movie");
+  assert.ok(buildManualDetection({ kind: "movie", show: "Heat", tmdbId: 949, mediaType: "tv" }, "x", NOW).error);
+  assert.ok(buildManualDetection({ kind: "episode", show: "Dark", season: 1, episode: 1, tmdbId: 1, mediaType: "movie" }, "x", NOW).error);
+  assert.ok(buildManualDetection({ kind: "movie", show: "Heat", tmdbId: "949", mediaType: "movie" }, "x", NOW).error);
+  assert.ok(buildManualDetection({ kind: "movie", show: "Heat", tmdbId: 949 }, "x", NOW).error);
+  assert.ok(buildManualDetection({ kind: "movie", show: "Heat", tmdbId: 949, mediaType: "movie" }, "x", NOW).detection.id);
+  const plain = buildManualDetection({ kind: "movie", show: "Heat" }, "x", NOW, () => "i").detection;
+  assert.equal("tmdbId" in plain, false);
+  assert.equal("mediaType" in plain, false);
+});
