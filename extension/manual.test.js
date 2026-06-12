@@ -141,3 +141,13 @@ test("formPrefill: nothing detected parses the tab title; unsupported pages stay
   assert.equal(e.show, "");
   assert.equal(formPrefill({}).show, "");
 });
+
+test("formToInput: numbers, film drops season/episode, year kept only for the same title", () => {
+  const pre = { show: "Heat", year: 1995 };
+  assert.deepEqual(formToInput({ show: "Heat", kind: "movie", season: "2", episode: "3" }, pre),
+    { kind: "movie", show: "Heat", season: null, episode: null, year: 1995 });
+  assert.deepEqual(formToInput({ show: "Dark", kind: "episode", season: "2", episode: "" }, pre),
+    { kind: "episode", show: "Dark", season: 2, episode: null, year: null });
+  assert.deepEqual(formToInput({ show: " Heat ", kind: "episode", season: " 1 ", episode: "4" }, pre),
+    { kind: "episode", show: " Heat ", season: 1, episode: 4, year: 1995 });
+});
