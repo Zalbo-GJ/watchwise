@@ -123,3 +123,11 @@ test("formPrefill: remembered season is flagged; season-less Netflix gets the hi
   assert.equal(none.hint, SEASON_HINT);
   assert.equal(SEASON_HINT, "Set the season once — later episodes fill it in");
 });
+
+test("formPrefill: context-menu prefill wins over detection", () => {
+  const clues = { site: "netflix", show: "Dark", kind: "episode", season: 2, episode: 3 };
+  const prefill = { tabId: 1, at: NOW, from: "selection", title: "Heat" };
+  assert.deepEqual(formPrefill({ clues, prefill }), {
+    show: "Heat", kind: "movie", season: null, episode: null, year: null, remembered: false, hint: "",
+  });
+});
