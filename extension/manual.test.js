@@ -378,3 +378,16 @@ test("focusHandoff: focus moves only when the hidden field had it", () => {
 });
 
 import { searchingView, undoMessage, syncText } from "./manual.js";
+
+test("nowCard: actions per state", () => {
+  const c = { show: "Dark", kind: "episode", season: 2, episode: 3, site: "netflix" };
+  const a = (state, opts) => nowCard({ state, percent: 10, label: "x" }, c, opts).actions;
+  assert.deepEqual(a("tracking"), ["log", "fix"]);
+  assert.deepEqual(a("needs"), ["season"]);
+  assert.deepEqual(a("logged"), ["undo"]);
+  assert.deepEqual(a("logged", { queued: true }), ["undo"]);
+  // already synced (not in the queue any more): nothing to undo here
+  assert.deepEqual(a("logged", { queued: false }), []);
+  assert.deepEqual(a("saved"), []);
+  assert.deepEqual(a("none"), []);
+});
