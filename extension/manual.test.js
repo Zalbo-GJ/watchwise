@@ -49,3 +49,20 @@ test("buildManualDetection: validation", () => {
   assert.ok(buildManualDetection(null, "x", NOW).error);
   assert.ok(ep({}).detection);
 });
+
+test("hasCompleteClues / commandAction choose ask vs popup", () => {
+  const ep = { show: "Dark", kind: "episode", season: 2, episode: 3 };
+  const netflix = "https://www.netflix.com/watch/1";
+  assert.equal(hasCompleteClues(ep), true);
+  assert.equal(hasCompleteClues({ ...ep, season: null }), false);
+  assert.equal(hasCompleteClues({ show: "Heat", kind: "movie" }), true);
+  assert.equal(hasCompleteClues(null), false);
+  assert.equal(commandAction({ clues: ep }, netflix, {}), "ask");
+  assert.equal(commandAction({ clues: { ...ep, season: null, episodeTitle: "X" } }, netflix, {}), "popup");
+  assert.equal(commandAction({ clues: null }, netflix, {}), "popup");
+  // general sites: only when switched on (prompt.js is registered there)
+  assert.equal(commandAction({ clues: ep }, "https://a.com/v", {}), "popup");
+  assert.equal(commandAction({ clues: ep }, "https://a.com/v", { "https://a.com": { players: [] } }), "ask");
+  assert.equal(commandAction({ clues: ep }, "chrome://newtab", {}), "popup");
+  assert.equal(commandAction(undefined, netflix, undefined), "popup");
+});
