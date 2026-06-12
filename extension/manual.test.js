@@ -100,3 +100,10 @@ test("prefillFor: same tab within 2 minutes only", () => {
   assert.equal(prefillFor(p, 4, NOW - 60000), null);
   assert.equal(prefillFor(undefined, 4, NOW), null);
 });
+
+test("formPrefill: detected episode with a season", () => {
+  const clues = { site: "netflix", show: "Dark", kind: "episode", season: 2, episode: 3, year: null };
+  assert.deepEqual(formPrefill({ clues, url: "https://www.netflix.com/watch/1" }), {
+    show: "Dark", kind: "episode", season: 2, episode: 3, year: null, remembered: false, hint: "",
+  });
+});
