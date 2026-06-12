@@ -66,3 +66,11 @@ test("hasCompleteClues / commandAction choose ask vs popup", () => {
   assert.equal(commandAction({ clues: ep }, "chrome://newtab", {}), "popup");
   assert.equal(commandAction(undefined, netflix, undefined), "popup");
 });
+
+test("buildPrefill: selection first, parsed when it names an episode", () => {
+  const tab = { id: 4, url: "https://a.com/x", title: "Some Page" };
+  let p = buildPrefill({ selectionText: "  Heat  " }, tab, { clues: { show: "Dark", kind: "movie" } }, parseCandidates, NOW);
+  assert.deepEqual(p, { tabId: 4, at: NOW, from: "selection", title: "Heat" });
+  p = buildPrefill({ selectionText: "Breaking Bad S02E03" }, tab, null, parseCandidates, NOW);
+  assert.deepEqual(p, { tabId: 4, at: NOW, from: "selection", title: "Breaking Bad", kind: "episode", season: 2, episode: 3 });
+});
