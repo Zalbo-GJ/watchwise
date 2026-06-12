@@ -107,3 +107,19 @@ test("formPrefill: detected episode with a season", () => {
     show: "Dark", kind: "episode", season: 2, episode: 3, year: null, remembered: false, hint: "",
   });
 });
+
+test("formPrefill: remembered season is flagged; season-less Netflix gets the hint", () => {
+  const url = "https://www.netflix.com/watch/1";
+  const fromMem = { site: "netflix", show: "Dark", kind: "episode", season: 2, episode: 6, year: null, seasonFrom: "memory" };
+  assert.equal(formPrefill({ clues: fromMem, url }).remembered, true);
+  const bare = { ...fromMem, season: null, seasonFrom: undefined };
+  const memory = { dark: { season: 3, lastEpisode: 4, updatedAt: 0 } };
+  const r = formPrefill({ clues: bare, url, memory });
+  assert.equal(r.season, 3);
+  assert.equal(r.remembered, true);
+  const none = formPrefill({ clues: bare, url, memory: {} });
+  assert.equal(none.season, null);
+  assert.equal(none.episode, 6);
+  assert.equal(none.hint, SEASON_HINT);
+  assert.equal(SEASON_HINT, "Set the season once — later episodes fill it in");
+});
