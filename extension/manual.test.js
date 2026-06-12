@@ -402,3 +402,10 @@ test("undoMessage per reply", () => {
   assert.equal(undoMessage(null), "Couldn't undo that. Try again.");
   assert.equal(undoMessage({ ok: false }), "Couldn't undo that. Try again.");
 });
+
+test("syncText", () => {
+  assert.equal(syncText(1), "1 waiting to sync");
+  assert.equal(syncText(3), "3 waiting to sync");
+});
+
+import { formFocusFor, formStart, logNowInput } from "./manual.js";
