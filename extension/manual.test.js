@@ -477,3 +477,7 @@ const SEASONS = [
   { season: 1, name: "Season 1", episodes: [1, 2, 3, 4, 5].map((e) => ({ episode: e, name: `E${e} name` })) },
   { season: 2, name: "Season 2", episodes: [1, 2, 3, 4, 5, 6, 7, 8].map((e) => ({ episode: e, name: e === 1 ? "" : `B${e}` })) },
 ];
+
+test("upNext: same season next", () => {
+  assert.deepEqual(upNext(SEASONS.slice(0, 1), 1, 3), { season: 1, episode: 4, name: "E4 name" });
+});
