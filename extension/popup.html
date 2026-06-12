@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Watchwise Autotrack</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="head">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+      </span>
+      <span class="brand">Watchwise</span>
+      <span class="sub">Autotrack</span>
+    </header>
+
+    <section id="now" class="block" aria-labelledby="now-h" hidden>
+      <h2 id="now-h">Now watching</h2>
+      <div id="now-card">
+        <p id="now-title" class="line now-title"></p>
+        <p id="now-sub" class="hint now-sub"></p>
+        <p id="now-status" class="now-status"></p>
+        <div id="now-bar" class="bar" role="progressbar" aria-label="Progress to logging" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+          <div id="now-fill" class="fill"></div>
+          <span class="tick" aria-hidden="true"></span>
+          <span class="tick-label">logs at 85%</span>
+        </div>
+        <div id="now-actions" class="now-actions">
+          <button id="now-log" class="btn" type="button" hidden>Log now</button>
+          <button id="now-season" class="btn" type="button" hidden>Set season</button>
+          <button id="now-fix" class="btn ghost" type="button" hidden>Not right?</button>
+          <button id="now-undo" class="btn ghost" type="button" hidden>Undo</button>
+        </div>
+        <div id="up-next" class="up-next" hidden>
+          <span id="up-next-text" class="up-next-text"></span>
+          <button id="up-next-log" class="btn" type="button">Log it</button>
+        </div>
+        <p id="now-note" class="hint" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <p id="week-line" class="hint week-line" title="Logged with the extension" hidden></p>
+
+    <section id="log" class="block" aria-label="Log something else">
+      <button id="log-toggle" class="disclosure plus" type="button" aria-expanded="false" aria-controls="log-form">＋ Log something else</button>
+      <form id="log-form" class="form reveal" novalidate hidden>
+        <div class="combo">
+          <label class="field" for="log-show">
+            <span class="field-label">Title</span>
+            <input id="log-show" name="show" type="text" autocomplete="off" spellcheck="false"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="log-results" />
+          </label>
+          <ul id="log-results" class="results" role="listbox" aria-label="Search results" hidden></ul>
+        </div>
+        <div id="log-search" class="search-note" hidden>
+          <p id="log-search-text" class="hint" role="status" aria-live="polite"></p>
+          <button id="log-open" class="btn ghost" type="button" hidden>Open Watchwise</button>
+        </div>
+        <div id="log-picked" class="picked" hidden></div>
+        <p id="log-remembered" class="hint" hidden>
+          <span id="log-remembered-text"></span>
+          <button id="log-change" class="link" type="button">Change</button>
+        </p>
+        <fieldset class="kind">
+          <legend class="field-label">Type</legend>
+          <span class="seg">
+          <label class="radio"><input type="radio" name="kind" value="episode" checked /> Episode</label>
+          <label class="radio"><input type="radio" name="kind" value="movie" /> Film</label>
+          </span>
+        </fieldset>
+        <div id="log-se" class="se">
+          <label class="field" for="log-season">
+            <span class="field-label">Season</span>
+            <input id="log-season" name="season" type="number" min="1" step="1" inputmode="numeric" />
+            <select id="log-season-select" hidden></select>
+          </label>
+          <label class="field" for="log-episode">
+            <span class="field-label">Episode</span>
+            <input id="log-episode" name="episode" type="number" min="1" step="1" inputmode="numeric" />
+            <select id="log-episode-select" hidden></select>
+          </label>
+        </div>
+        <p id="log-pick-hint" class="hint pick-hint" role="status" aria-live="polite" hidden></p>
+        <p id="log-hint" class="hint" hidden></p>
+        <div class="row">
+          <p class="status-line">
+            <span id="log-status" class="hint status" role="status" aria-live="polite"></span>
+            <button id="log-undo" class="link" type="button" hidden>Undo</button>
+          </p>
+          <button id="log-btn" class="btn" type="submit">Log</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="queue" class="block" aria-labelledby="queue-title" hidden>
+      <div class="row">
+        <h2 id="queue-title" class="sync-title">0 waiting to sync</h2>
+        <button id="open" class="btn" type="button">Open Watchwise</button>
+      </div>
+      <button id="queue-toggle" class="disclosure small" type="button" aria-expanded="false" aria-controls="queue-list">Review items</button>
+      <ul id="queue-list" class="list reveal" hidden></ul>
+    </section>
+
+    <section id="more" class="block" aria-label="Recent and settings">
+      <button id="more-toggle" class="disclosure" type="button" aria-expanded="false" aria-controls="more-body">Recent · Settings</button>
+      <div id="more-body" class="more-body reveal" hidden>
+        <div id="recent" class="sub-block">
+          <h2>Recently synced</h2>
+          <ul id="recent-list" class="list"></ul>
+          <p id="recent-empty" class="hint">Nothing synced yet.</p>
+        </div>
+        <div class="sub-block">
+          <label class="switch" id="toasts-switch">
+            <input id="toasts-toggle" type="checkbox" checked />
+            <span class="track" aria-hidden="true"></span>
+            <span class="label">Show notes on the page</span>
+          </label>
+          <label class="switch" id="bgsync-switch">
+            <input id="bgsync-toggle" type="checkbox" checked />
+            <span class="track" aria-hidden="true"></span>
+            <span class="label">Sync in a background tab</span>
+          </label>
+          <label class="switch" id="alerts-switch">
+            <input id="alerts-toggle" type="checkbox" checked />
+            <span class="track" aria-hidden="true"></span>
+            <span class="label">New episode alerts</span>
+          </label>
+        </div>
+        <div id="site" class="sub-block" hidden>
+          <h2>This site</h2>
+          <p id="site-note" class="line"></p>
+          <label id="site-switch" class="switch" hidden>
+            <input id="site-toggle" type="checkbox" />
+            <span class="track" aria-hidden="true"></span>
+            <span class="label">Track this site</span>
+          </label>
+          <p id="site-players" class="hint" hidden></p>
+          <p id="site-error" class="error" role="alert" hidden></p>
+        </div>
+        <p id="shortcut-line" class="hint shortcut-line"><span id="shortcut-text">Shortcut: Alt+Shift+W</span> · <button id="shortcut-change" class="link" type="button">Change</button></p>
+      </div>
+    </section>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
