@@ -198,3 +198,14 @@ test("nowCard: statusText per state", () => {
   assert.equal(s("saved"), "Saved ✓");
   assert.equal(s("none"), "Nothing playing");
 });
+
+test("nowCard: title, sub, percent and bar", () => {
+  const c = { show: "Severance", kind: "episode", season: 3, episode: 6, episodeTitle: null, site: "netflix" };
+  const card = nowCard({ state: "tracking", percent: 42, label: "x" }, c);
+  assert.deepEqual(card, { title: "Severance", sub: "S3 · E6 · Netflix", statusText: "Tracking", percent: 42, showBar: true, actions: ["log", "fix"] });
+  const noSeason = nowCard({ state: "needs", percent: 0, label: "x" }, { ...c, season: null, episodeTitle: "Red Handed" });
+  assert.equal(noSeason.sub, "E6 · Red Handed · Netflix");
+  assert.equal(nowCard({ state: "logged", percent: 0, label: "x" }, c).showBar, false);
+  const film = nowCard({ state: "tracking", percent: 5, label: "x" }, { show: "Heat", kind: "movie", site: "x.com" });
+  assert.equal(film.sub, "x.com");
+});
