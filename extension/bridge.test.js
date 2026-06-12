@@ -90,3 +90,18 @@ function withRuntime() {
   s.relay = (msg) => s.b.onRuntimeMessage(msg, {}, s.respond);
   return s;
 }
+
+test("appRequest posts the request and answers with the matching response", () => {
+  const s = withRuntime();
+  const ret = s.relay({ type: "appRequest", reqId: "r1", op: "search", query: "dark" });
+  assert.equal(ret, true);
+  assert.deepEqual(s.posted[1], [{ source: "watchwise-ext", type: "request", reqId: "r1", op: "search", query: "dark" }, "http://localhost:3010"]);
+  s.listeners.message({ source: s.win, data: { source: "watchwise-app", type: "response", reqId: "other", ok: true, data: [] } });
+  assert.equal(s.sent2.length, 0);
+  s.listeners.message({ source: {}, data: { source: "watchwise-app", type: "response", reqId: "r1", ok: true, data: [] } });
+  assert.equal(s.sent2.length, 0);
+  s.listeners.message({ source: s.win, data: { source: "watchwise-app", type: "response", reqId: "r1", ok: true, data: [{ id: 1 }] } });
+  assert.deepEqual(s.sent2, [{ ok: true, data: [{ id: 1 }] }]);
+  s.listeners.message({ source: s.win, data: { source: "watchwise-app", type: "response", reqId: "r1", ok: true, data: [] } });
+  assert.equal(s.sent2.length, 1);
+});
