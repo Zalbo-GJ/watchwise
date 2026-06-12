@@ -493,3 +493,10 @@ test("upNext: caught up returns null", () => {
 test("upNext: no data guesses e+1", () => {
   assert.deepEqual(upNext(null, 2, 5), { season: 2, episode: 6, name: "" });
 });
+
+test("upNext: episode missing from data", () => {
+  const data = [{ season: 1, name: "S", episodes: [{ episode: 1, name: "a" }, { episode: 2, name: "b" }, { episode: 4, name: "d" }] }];
+  assert.deepEqual(upNext(data, 1, 3), { season: 1, episode: 4, name: "d" });
+  assert.equal(upNext(data, 1, 9), null);
+  assert.equal(upNext(data, 7, 1), null);
+});
