@@ -189,3 +189,12 @@ test("formPrefill: a detected right-click prefill gets the Netflix season logic"
 });
 
 import { nowCard } from "./manual.js";
+
+test("nowCard: statusText per state", () => {
+  const s = (state, percent = 0) => nowCard({ state, percent, label: "Show · S3 E6" }, {}).statusText;
+  assert.equal(s("tracking", 40), "Tracking");
+  assert.equal(s("needs"), "Needs the season");
+  assert.equal(s("logged"), "Logged ✓");
+  assert.equal(s("saved"), "Saved ✓");
+  assert.equal(s("none"), "Nothing playing");
+});
