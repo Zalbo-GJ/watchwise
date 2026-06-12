@@ -489,3 +489,7 @@ test("upNext: rolls to next season", () => {
 test("upNext: caught up returns null", () => {
   assert.equal(upNext(SEASONS, 2, 8), null);
 });
+
+test("upNext: no data guesses e+1", () => {
+  assert.deepEqual(upNext(null, 2, 5), { season: 2, episode: 6, name: "" });
+});
