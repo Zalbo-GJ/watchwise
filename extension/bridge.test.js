@@ -64,3 +64,9 @@ test("queue storage change re-posts, other changes do not", async () => {
   await tick();
   assert.equal(posted.length, 2);
 });
+
+test("forwards acks to the worker", () => {
+  const { win, sent, listeners } = setup();
+  listeners.message({ source: win, data: { source: "watchwise-app", type: "ack", id: "x", result: "saved" } });
+  assert.deepEqual(sent, [{ type: "ack", id: "x", result: "saved" }]);
+});
