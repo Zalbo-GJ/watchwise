@@ -221,3 +221,77 @@ async function renderNow(state) {
   renderUpNext(status.state, [...queue, ...recent].find((d) => d.id === nowLoggedId)).catch(() => {});
   return card;
 }
+
+// "Up next" under a logged/saved episode. Seasons come through the app when the
+// item has a TMDB id; otherwise (or if the app is closed) the next number is guessed.
+async function renderUpNext(state, item) {
+  const gate = ++upNextGate;
+  const el = $("up-next");
+  upNextItem = null;
+  el.hidden = true;
+  if (!["logged", "saved"].includes(state) || !item || item.kind !== "episode" || !Number.isInteger(item.season)) return;
+  let data = null;
+  if (item.tmdbId != null) {
+    let reply = seasonsCache.get(item.tmdbId);
+    if (!reply) reply = await appRequest({ op: "seasons", tvId: item.tmdbId });
+    if (reply && reply.ok && Array.isArray(reply.data) && reply.data.length) {
+      seasonsCache.set(item.tmdbId, reply);
+      data = reply.data;
+    }
+  }
+  if (gate !== upNextGate) return;
+  const next = upNext(data, item.season, item.episode);
+  if (!next) return;
+  const pick = item.tmdbId != null && item.mediaType ? { id: item.tmdbId, mediaType: item.mediaType } : null;
+  const input = formToInput({ show: item.show, kind: "episode", season: next.season, episode: next.episode }, null, pick);
+  if (Number.isInteger(item.year)) input.year = item.year;
+  upNextItem = { input };
+  $("up-next-text").textContent = upNextText(next);
+  el.hidden = false;
+}
+
+// A settings flag switch: absent = on.
+async function initSettingToggle(id, flag) {
+  const toggle = $(id);
+  try {
+    const { settings = {} } = await chrome.storage.local.get("settings");
+    toggle.checked = !(settings && settings[flag] === false);
+  } catch {
+    // Default on.
+  }
+  toggle.addEventListener("change", async () => {
+    try {
+      const { settings = {} } = await chrome.storage.local.get("settings");
+      await chrome.storage.local.set({ settings: { ...settings, [flag]: toggle.checked } });
+    } catch {
+      toggle.checked = !toggle.checked;
+    }
+  });
+}
+
+const initToasts = () => initSettingToggle("toasts-toggle", "toasts");
+const initBgSync = () => initSettingToggle("bgsync-toggle", "bgSync");
+const initAlerts = () => initSettingToggle("alerts-toggle", "episodeAlerts");
+
+const label = itemLabel;
+
+function resultTag(r) {
+  if (typeof r === "string") return r;
+  return r && typeof r.status === "string" ? r.status : "";
+}
+
+function li(title, tag, button) {
+  const item = document.createElement("li");
+  const t = document.createElement("span");
+  t.className = "title";
+  t.textContent = title;
+  item.appendChild(t);
+  if (tag) {
+    const g = document.createElement("span");
+    g.className = "tag";
+    g.textContent = tag;
+    item.appendChild(g);
+  }
+  if (button) item.appendChild(button);
+  return item;
+}
