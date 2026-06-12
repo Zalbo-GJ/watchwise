@@ -74,3 +74,19 @@ test("buildPrefill: selection first, parsed when it names an episode", () => {
   p = buildPrefill({ selectionText: "Breaking Bad S02E03" }, tab, null, parseCandidates, NOW);
   assert.deepEqual(p, { tabId: 4, at: NOW, from: "selection", title: "Breaking Bad", kind: "episode", season: 2, episode: 3 });
 });
+
+test("buildPrefill: detected show, then parsed tab title, then empty", () => {
+  const tab = { id: 4, url: "https://www.netflix.com/watch/1", title: "Netflix" };
+  const clues = { show: "Dark", kind: "episode", season: null, episode: 6, year: null };
+  assert.deepEqual(buildPrefill({}, tab, { clues }, parseCandidates, NOW), {
+    tabId: 4, at: NOW, from: "detected", title: "Dark", kind: "episode", season: null, episode: 6, year: null,
+  });
+  const p = buildPrefill({}, { id: 5, url: "https://a.com/", title: "Breaking Bad S01E02 | Site" }, null, parseCandidates, NOW);
+  assert.equal(p.from, "title");
+  assert.equal(p.title, "Breaking Bad");
+  assert.equal(p.season, 1);
+  assert.equal(p.episode, 2);
+  assert.deepEqual(buildPrefill({}, { id: 6, url: "chrome://extensions", title: "Extensions" }, null, parseCandidates, NOW),
+    { tabId: 6, at: NOW, from: "none", title: "" });
+  assert.deepEqual(buildPrefill(undefined, undefined, undefined, undefined, NOW), { tabId: null, at: NOW, from: "none", title: "" });
+});
