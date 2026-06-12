@@ -295,3 +295,72 @@ function li(title, tag, button) {
   if (button) item.appendChild(button);
   return item;
 }
+
+async function renderWeek() {
+  const el = $("week-line");
+  let text = "";
+  try {
+    const { history = [] } = await chrome.storage.local.get("history");
+    text = weekText(weekSummary(history, Date.now()));
+  } catch {
+    // No line without the history.
+  }
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+async function renderLists() {
+  renderWeek();
+  const { queue = [], recent = [] } = await chrome.storage.local.get(["queue", "recent"]);
+  $("queue").hidden = queue.length === 0;
+  $("queue-title").textContent = syncText(queue.length);
+  const ql = $("queue-list");
+  ql.replaceChildren();
+  for (const d of queue) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn ghost";
+    b.textContent = "Remove";
+    // Through the worker (one at a time with other writes), so tabs that logged it forget it.
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        await chrome.runtime.sendMessage({ type: "undoLog", id: d.id, tabId: popupTab && popupTab.id != null ? popupTab.id : null });
+      } catch {
+        // popup closing; the list redraws next time
+      }
+      await refresh();
+    });
+    ql.appendChild(li(label(d), "", b));
+  }
+  const last = recent.slice(0, 5); // recent is stored newest first
+  const rl = $("recent-list");
+  rl.replaceChildren();
+  for (const d of last) rl.appendChild(li(label(d), resultTag(d.result)));
+  $("recent-empty").hidden = last.length > 0;
+}
+
+// A right-click prefill for this tab, used once.
+async function takePrefill(tabId) {
+  try {
+    const { manualPrefill } = await chrome.storage.session.get("manualPrefill");
+    const fromQuery = tabIdFromSearch(location.search) != null;
+    const p = prefillFor(manualPrefill, tabId, Date.now(), { fromQuery });
+    if (p) await chrome.storage.session.remove("manualPrefill");
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+// The worker's "focus a field" flag for this tab (or ?focus=season|title), used once:
+// "season" after Set season, "title" after Wrong? on the page.
+async function takeFormFocus(tabId) {
+  try {
+    const { formFocus } = await chrome.storage.session.get("formFocus");
+    if (formFocus) await chrome.storage.session.remove("formFocus");
+    return formFocusFor(location.search, formFocus, tabId, Date.now());
+  } catch {
+    return formFocusFor(location.search, null, tabId, Date.now());
+  }
+}
