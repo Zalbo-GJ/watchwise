@@ -90,3 +90,13 @@ test("buildPrefill: detected show, then parsed tab title, then empty", () => {
     { tabId: 6, at: NOW, from: "none", title: "" });
   assert.deepEqual(buildPrefill(undefined, undefined, undefined, undefined, NOW), { tabId: null, at: NOW, from: "none", title: "" });
 });
+
+test("prefillFor: same tab within 2 minutes only", () => {
+  const p = { tabId: 4, at: NOW, from: "selection", title: "Heat" };
+  assert.equal(PREFILL_MS, 2 * 60 * 1000);
+  assert.equal(prefillFor(p, 4, NOW + PREFILL_MS), p);
+  assert.equal(prefillFor(p, 4, NOW + PREFILL_MS + 1), null);
+  assert.equal(prefillFor(p, 5, NOW), null);
+  assert.equal(prefillFor(p, 4, NOW - 60000), null);
+  assert.equal(prefillFor(undefined, 4, NOW), null);
+});
