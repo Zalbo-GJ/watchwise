@@ -368,3 +368,57 @@ export function nowCard(status, clues, { queued = true } = {}) {
     actions: state === "logged" && !queued ? [] : NOW_ACTIONS[state],
   };
 }
+
+// Under Season/Episode: results are listed but no series is picked yet, so the
+// fields are plain numbers. Picking one turns them into lists.
+export function pickHint({ kind, picked, results }) {
+  return kind === "episode" && !picked && results > 0
+    ? "Pick the right title above to choose its season and episode."
+    : "";
+}
+
+// The season list starts on the known season, else the first, so the episode
+// list is filled at once (the episode itself is still the user's choice).
+export function seasonDefault(options, want) {
+  if (!Array.isArray(options) || !options.length) return null;
+  return options.some((o) => o.value === want) ? want : options[0].value;
+}
+
+export function shortcutText(commands) {
+  const c = (commands || []).find((x) => x && x.name === "log-now");
+  return `Shortcut: ${(c && c.shortcut) || "Not set"}`;
+}
+
+// The episode after season/episode, from the app's seasons data (or null data:
+// guess e+1). Null when caught up or the position isn't in the data.
+export function upNext(seasons, season, episode) {
+  if (!isPosInt(season) || !isPosInt(episode)) return null;
+  if (!Array.isArray(seasons) || !seasons.length) return { season, episode: episode + 1, name: "" };
+  const at = seasons.findIndex((s) => s.season === season);
+  if (at < 0) return null;
+  const eps = seasons[at].episodes || [];
+  const i = eps.findIndex((e) => e.episode === episode);
+  const pick = (s, e) => ({ season: s, episode: e.episode, name: cleanText(e.name) });
+  if (i < 0) {
+    const e = eps.find((x) => x.episode === episode + 1);
+    return e ? pick(season, e) : null;
+  }
+  if (i + 1 < eps.length) return pick(season, eps[i + 1]);
+  const nextSeason = seasons.slice(at + 1).find((s) => s.episodes && s.episodes.length);
+  return nextSeason ? pick(nextSeason.season, nextSeason.episodes[0]) : null;
+}
+
+export const upNextText = (n) => `Up next: S${n.season} E${n.episode}${n.name ? ` · ${n.name}` : ""}`;
+
+// A queue/recent row in the popup: plain log, "Rated 4★ · …" or "Watchlist · …".
+export function itemLabel(d) {
+  const item = d || {};
+  const name = item.show || "Unknown";
+  if (item.action === "want") return `Watchlist \u00B7 ${name}`;
+  let se = "";
+  if (item.episode != null) {
+    se = item.season == null ? ` E${item.episode}${item.episodeTitle ? ` \u00B7 ${item.episodeTitle}` : ""}` : ` S${item.season}\u00B7E${item.episode}`;
+  }
+  if (item.action === "rate") return `Rated ${item.rating}\u2605 \u00B7 ${name}${se}`;
+  return `${name}${se}`;
+}
