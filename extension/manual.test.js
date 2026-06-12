@@ -282,3 +282,17 @@ test("pickDefault: first exact title match of the right type", () => {
   assert.equal(pickDefault([], "Breaking Bad", "episode"), null);
   assert.equal(pickDefault(null, "Breaking Bad", "episode"), null);
 });
+
+test("pickDefault: ambiguous exact matches are not auto-picked; year narrows", () => {
+  const R = [
+    { id: 1, mediaType: "tv", title: "Dark", year: 2017 },
+    { id: 2, mediaType: "tv", title: "Dark", year: 1950 },
+  ];
+  assert.equal(pickDefault(R, "Dark", "episode"), null);
+  assert.equal(pickDefault(R, "Dark", "episode", null), null);
+  assert.equal(pickDefault(R, "Dark", "episode", 2017).id, 1);
+  assert.equal(pickDefault(R, "Dark", "episode", 2018).id, 1);
+  assert.equal(pickDefault(R, "Dark", "episode", 1999), null);
+  const same = [{ id: 1, mediaType: "tv", title: "Dark", year: 2017 }, { id: 3, mediaType: "tv", title: "Dark", year: 2018 }];
+  assert.equal(pickDefault(same, "Dark", "episode", 2017), null);
+});
