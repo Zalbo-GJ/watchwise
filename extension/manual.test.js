@@ -151,3 +151,13 @@ test("formToInput: numbers, film drops season/episode, year kept only for the sa
   assert.deepEqual(formToInput({ show: " Heat ", kind: "episode", season: " 1 ", episode: "4" }, pre),
     { kind: "episode", show: " Heat ", season: 1, episode: 4, year: 1995 });
 });
+
+test("resultMessage and tabIdFromSearch", () => {
+  assert.equal(resultMessage({ result: "queued" }), "Logged ✓");
+  assert.equal(resultMessage({ result: "already" }), "Already logged in the last 12 hours");
+  assert.equal(resultMessage({ result: "invalid", error: "Enter a title." }), "Enter a title.");
+  assert.ok(resultMessage(undefined));
+  assert.equal(tabIdFromSearch("?tab=42"), 42);
+  assert.equal(tabIdFromSearch("?tab=x"), null);
+  assert.equal(tabIdFromSearch(""), null);
+});
