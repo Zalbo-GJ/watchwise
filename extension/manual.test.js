@@ -395,3 +395,10 @@ test("nowCard: actions per state", () => {
 test("searchingView: shown while a search is in flight", () => {
   assert.deepEqual(searchingView(), { state: "searching", items: [], text: "Searching…" });
 });
+
+test("undoMessage per reply", () => {
+  assert.equal(undoMessage({ result: "undone" }), "Undone");
+  assert.equal(undoMessage({ result: "gone" }), "Already saved — undo it in Watchwise");
+  assert.equal(undoMessage(null), "Couldn't undo that. Try again.");
+  assert.equal(undoMessage({ ok: false }), "Couldn't undo that. Try again.");
+});
