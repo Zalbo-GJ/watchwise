@@ -209,3 +209,10 @@ test("nowCard: title, sub, percent and bar", () => {
   const film = nowCard({ state: "tracking", percent: 5, label: "x" }, { show: "Heat", kind: "movie", site: "x.com" });
   assert.equal(film.sub, "x.com");
 });
+
+test("nowCard: nothing playing", () => {
+  assert.deepEqual(nowCard({ state: "none", percent: 0, label: "" }, null),
+    { title: "", sub: "", statusText: "Nothing playing", percent: 0, showBar: false, actions: [] });
+});
+
+import { focusSeason } from "./manual.js";
