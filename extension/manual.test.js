@@ -236,3 +236,12 @@ import {
   latestOnly, pickDefault, episodeOptions, seasonOptions, searchView, posterUrl, typeLabel, pickHint, seasonDefault,
   normTitle, shouldSearch, SEARCH_MIN, SEARCH_DELAY_MS,
 } from "./manual.js";
+
+test("search timing constants and shouldSearch", () => {
+  assert.equal(SEARCH_MIN, 2);
+  assert.equal(SEARCH_DELAY_MS, 300);
+  assert.equal(shouldSearch("B"), false);
+  assert.equal(shouldSearch("  B  "), false);
+  assert.equal(shouldSearch("Br"), true);
+  assert.equal(shouldSearch(undefined), false);
+});
