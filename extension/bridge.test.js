@@ -28,3 +28,10 @@ test("posts hello on load to the page origin", () => {
   const { posted } = setup();
   assert.deepEqual(posted[0], [{ source: "watchwise-ext", type: "hello" }, "http://localhost:3010"]);
 });
+
+test("ready posts the current queue", async () => {
+  const { win, posted, listeners } = setup([{ id: "a" }]);
+  listeners.message({ source: win, data: { source: "watchwise-app", type: "ready" } });
+  await tick();
+  assert.deepEqual(posted[1][0], { source: "watchwise-ext", type: "queue", items: [{ id: "a" }] });
+});
