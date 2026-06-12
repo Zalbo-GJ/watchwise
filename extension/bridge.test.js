@@ -105,3 +105,12 @@ test("appRequest posts the request and answers with the matching response", () =
   s.listeners.message({ source: s.win, data: { source: "watchwise-app", type: "response", reqId: "r1", ok: true, data: [] } });
   assert.equal(s.sent2.length, 1);
 });
+
+test("appRequest relays seasons and errors; ignores other messages", () => {
+  const s = withRuntime();
+  assert.equal(s.relay({ type: "ack" }), false);
+  s.relay({ type: "appRequest", reqId: "r2", op: "seasons", tvId: 5 });
+  assert.deepEqual(s.posted[1][0], { source: "watchwise-ext", type: "request", reqId: "r2", op: "seasons", tvId: 5 });
+  s.listeners.message({ source: s.win, data: { source: "watchwise-app", type: "response", reqId: "r2", ok: false, error: "boom" } });
+  assert.deepEqual(s.sent2, [{ ok: false, error: "boom" }]);
+});
