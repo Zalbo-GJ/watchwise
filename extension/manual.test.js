@@ -17,3 +17,13 @@ test("siteForUrl: netflix, hostname, else manual", () => {
   assert.equal(siteForUrl("http://localhost:3010/#/shelf"), "manual");
   assert.equal(siteForUrl(undefined), "manual");
 });
+
+test("buildManualDetection: episode", () => {
+  const r = buildManualDetection({ kind: "episode", show: "  Breaking   Bad ", season: 2, episode: "3", year: 2008 }, "netflix", NOW, () => "id1");
+  assert.deepEqual(r, {
+    detection: {
+      id: "id1", site: "netflix", kind: "episode", show: "Breaking Bad", year: 2008, season: 2, episode: 3,
+      confirmed: true, source: "manual", watchedAt: new Date(NOW).toISOString(),
+    },
+  });
+});
