@@ -265,3 +265,10 @@ const RESULTS = [
   { id: 1396, mediaType: "tv", title: "Breaking Bad", year: 2008, posterPath: "/bb.jpg" },
   { id: 3, mediaType: "tv", title: "Breaking Bad: Behind", year: 2010, posterPath: null },
 ];
+
+test("normTitle: case, accents, punctuation and spaces", () => {
+  assert.equal(normTitle("  Amélie! "), "amelie");
+  assert.equal(normTitle("Grey's   Anatomy"), "greys anatomy");
+  assert.equal(normTitle("Spider-Man"), "spider man");
+  assert.equal(normTitle(null), "");
+});
