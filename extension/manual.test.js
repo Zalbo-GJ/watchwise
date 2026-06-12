@@ -161,3 +161,14 @@ test("resultMessage and tabIdFromSearch", () => {
   assert.equal(tabIdFromSearch("?tab=x"), null);
   assert.equal(tabIdFromSearch(""), null);
 });
+
+// Fix round
+test("prefillFor: a prefill with no tab applies when the popup has no ?tab query", () => {
+  const p = { tabId: null, at: NOW, from: "selection", title: "Heat" };
+  assert.equal(prefillFor(p, 7, NOW), p);
+  assert.equal(prefillFor(p, null, NOW), p);
+  assert.equal(prefillFor(p, 7, NOW, { fromQuery: true }), null);
+  assert.equal(prefillFor(p, 7, NOW + PREFILL_MS + 1), null);
+  // a prefill for a known tab still needs that tab
+  assert.equal(prefillFor({ ...p, tabId: 4 }, 7, NOW), null);
+});
