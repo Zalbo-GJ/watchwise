@@ -280,3 +280,91 @@ export function searchView(reply) {
 
 // Shown in the search note while a request is in flight.
 export const searchingView = () => ({ state: "searching", items: [], text: "Searching…" });
+
+export function resultMessage(reply) {
+  const r = reply && reply.result;
+  if (r === "queued") return "Logged ✓";
+  if (r === "already") return "Already logged in the last 12 hours";
+  if (r === "invalid") return reply.error || "Check the title, season and episode.";
+  return "Couldn't log that. Try again.";
+}
+
+// The popup's Undo, from the worker's undoLog reply.
+export function undoMessage(reply) {
+  const r = reply && reply.result;
+  if (r === "undone") return "Undone";
+  if (r === "gone") return "Already saved — undo it in Watchwise";
+  if (r === "missing") return "Already removed";
+  return "Couldn't undo that. Try again.";
+}
+
+export const syncText = (n) => `${n} waiting to sync`;
+
+// popup.html?tab=<id> when opened in its own window.
+export function tabIdFromSearch(search) {
+  const v = new URLSearchParams(search || "").get("tab");
+  return v && /^\d+$/.test(v) ? Number(v) : null;
+}
+
+// "Set season" on the page: focus the season field. The popup window gets
+// ?focus=season; the toolbar popup reads a session flag the worker set for the tab.
+export function focusSeason(search, flag, tabId, now) {
+  return formFocusFor(search, flag, tabId, now) === "season";
+}
+
+// Which field the form opens on: "season" (Set season), "title" (Wrong?) or null.
+const FOCUS_FIELDS = ["season", "title"];
+export function formFocusFor(search, flag, tabId, now) {
+  const q = new URLSearchParams(search || "").get("focus");
+  if (FOCUS_FIELDS.includes(q)) return q;
+  const fresh = flag && FOCUS_FIELDS.includes(flag.field) && flag.tabId === tabId && now - flag.at < PREFILL_MS;
+  return fresh ? flag.field : null;
+}
+
+// The popup's form starts closed only for a plain open over a detected show; a
+// right-click prefill, Wrong?/Set season, or nothing detected opens it.
+export function formStart({ detected, prefill, focus }) {
+  if (focus) return { open: true, focus };
+  if (prefill || !detected) return { open: true, focus: "title" };
+  return { open: false, focus: null };
+}
+
+// Log now: the detected item. A search pick is used only when it is that title and
+// type; the year comes from the clues when they have one.
+export function logNowInput(detected, pick) {
+  const type = detected.kind === "episode" ? "tv" : "movie";
+  const fits = pick && normTitle(pick.title) === normTitle(detected.show) && pick.mediaType === type;
+  const input = formToInput({
+    show: detected.show, kind: detected.kind, season: detected.season, episode: detected.episode,
+  }, detected, fits ? pick : null);
+  if (Number.isInteger(detected.year)) input.year = detected.year;
+  return input;
+}
+
+const NOW_STATUS = {
+  tracking: "Tracking", needs: "Needs the season", logged: "Logged ✓", saved: "Saved ✓",
+};
+
+// The card's buttons per state: "log" (Log now), "fix" (Not right?), "season" (Set season), "undo".
+const NOW_ACTIONS = { tracking: ["log", "fix"], needs: ["season"], logged: ["undo"], saved: [] };
+
+// The popup's "Now watching" card, from core.tabStatus() and the tab's clues.
+// `queued` false: the logged item has left the queue, so there is nothing to undo here.
+export function nowCard(status, clues, { queued = true } = {}) {
+  const state = status && status.state;
+  if (!NOW_STATUS[state]) return { title: "", sub: "", statusText: "Nothing playing", percent: 0, showBar: false, actions: [] };
+  const c = clues || {};
+  const parts = [];
+  if (c.kind === "episode" && c.episode != null) {
+    parts.push(c.season == null ? `E${c.episode}${c.episodeTitle ? ` · ${c.episodeTitle}` : ""}` : `S${c.season} · E${c.episode}`);
+  }
+  if (c.site) parts.push(c.site === "netflix" ? "Netflix" : c.site);
+  return {
+    title: c.show || status.label || "",
+    sub: parts.join(" · "),
+    statusText: NOW_STATUS[state],
+    percent: state === "tracking" ? status.percent || 0 : 0,
+    showBar: state === "tracking",
+    actions: state === "logged" && !queued ? [] : NOW_ACTIONS[state],
+  };
+}
