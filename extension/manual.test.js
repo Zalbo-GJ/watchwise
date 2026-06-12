@@ -304,3 +304,16 @@ test("episodeOptions: numbered and named", () => {
   ]);
   assert.deepEqual(episodeOptions(null), []);
 });
+
+test("seasonOptions: Season N, with a distinct name added", () => {
+  assert.deepEqual(seasonOptions([
+    { season: 1, name: "Season 1", episodes: [] },
+    { season: 2, name: "Book Two: Earth", episodes: [] },
+    { season: 3, name: "", episodes: [] },
+  ]), [
+    { value: 1, label: "Season 1" },
+    { value: 2, label: "Season 2 · Book Two: Earth" },
+    { value: 3, label: "Season 3" },
+  ]);
+  assert.deepEqual(seasonOptions(undefined), []);
+});
