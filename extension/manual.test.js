@@ -317,3 +317,14 @@ test("seasonOptions: Season N, with a distinct name added", () => {
   ]);
   assert.deepEqual(seasonOptions(undefined), []);
 });
+
+test("searchView: results, empty, no-app, timeout and errors", () => {
+  assert.deepEqual(searchView({ ok: true, data: RESULTS }), { state: "results", items: RESULTS, text: "" });
+  assert.deepEqual(searchView({ ok: true, data: [] }), { state: "empty", items: [], text: "No matches. Try the original title or fewer words." });
+  assert.deepEqual(searchView({ ok: false, error: "no-app" }), { state: "no-app", items: [], text: "Open Watchwise to search" });
+  assert.deepEqual(searchView({ ok: false, error: "timeout" }), { state: "timeout", items: [], text: "Watchwise didn't answer" });
+  assert.deepEqual(searchView({ ok: false, error: "reload-app" }), { state: "reload-app", items: [], text: "Reload the Watchwise tab" });
+  assert.deepEqual(searchView(undefined), { state: "timeout", items: [], text: "Watchwise didn't answer" });
+  assert.equal(searchView({ ok: false, error: "tmdb" }).state, "error");
+  assert.equal(searchView({ ok: true, data: RESULTS.concat(RESULTS, RESULTS) }).items.length, 6);
+});
