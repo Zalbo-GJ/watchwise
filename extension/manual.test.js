@@ -409,3 +409,15 @@ test("syncText", () => {
 });
 
 import { formFocusFor, formStart, logNowInput } from "./manual.js";
+
+test("formFocusFor: season or title from the query or a fresh flag for this tab", () => {
+  const NOW = 1_000_000;
+  assert.equal(formFocusFor("?tab=1&focus=season", null, 1, NOW), "season");
+  assert.equal(formFocusFor("?tab=1&focus=title", null, 1, NOW), "title");
+  assert.equal(formFocusFor("", { field: "title", tabId: 1, at: NOW - 10 }, 1, NOW), "title");
+  assert.equal(formFocusFor("", { field: "season", tabId: 1, at: NOW - 10 }, 1, NOW), "season");
+  assert.equal(formFocusFor("", { field: "title", tabId: 2, at: NOW }, 1, NOW), null);
+  assert.equal(formFocusFor("", { field: "title", tabId: 1, at: NOW - 3 * 60 * 1000 }, 1, NOW), null);
+  assert.equal(formFocusFor("?focus=evil", null, 1, NOW), null);
+  assert.equal(formFocusFor("", null, 1, NOW), null);
+});
