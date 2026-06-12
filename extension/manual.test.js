@@ -216,3 +216,13 @@ test("nowCard: nothing playing", () => {
 });
 
 import { focusSeason } from "./manual.js";
+
+test("focusSeason: ?focus=season, or a fresh session flag for this tab", () => {
+  const NOW = 1_000_000;
+  assert.equal(focusSeason("?tab=1&focus=season", null, 1, NOW), true);
+  assert.equal(focusSeason("", { field: "season", tabId: 1, at: NOW - 1000 }, 1, NOW), true);
+  assert.equal(focusSeason("", { field: "season", tabId: 2, at: NOW }, 1, NOW), false);
+  assert.equal(focusSeason("", { field: "season", tabId: 1, at: NOW - 3 * 60 * 1000 }, 1, NOW), false);
+  assert.equal(focusSeason("", null, 1, NOW), false);
+  assert.equal(focusSeason("?tab=1", undefined, 1, NOW), false);
+});
