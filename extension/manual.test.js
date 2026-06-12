@@ -450,3 +450,10 @@ test("logNowInput: the detected item; a pick only when it is that title and type
 test("undoMessage: missing", () => {
   assert.equal(undoMessage({ result: "missing" }), "Already removed");
 });
+
+test("pickHint asks for a pick when results exist but no series is picked", () => {
+  assert.equal(pickHint({ kind: "episode", picked: false, results: 3 }), "Pick the right title above to choose its season and episode.");
+  assert.equal(pickHint({ kind: "episode", picked: true, results: 3 }), "");
+  assert.equal(pickHint({ kind: "episode", picked: false, results: 0 }), "");
+  assert.equal(pickHint({ kind: "movie", picked: false, results: 3 }), "");
+});
