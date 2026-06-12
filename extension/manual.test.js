@@ -272,3 +272,13 @@ test("normTitle: case, accents, punctuation and spaces", () => {
   assert.equal(normTitle("Spider-Man"), "spider man");
   assert.equal(normTitle(null), "");
 });
+
+test("pickDefault: first exact title match of the right type", () => {
+  assert.equal(pickDefault(RESULTS, "breaking bad", "episode").id, 1396);
+  assert.equal(pickDefault(RESULTS, "Breaking Bad", "movie").id, 1);
+  assert.equal(pickDefault(RESULTS, "Breaking Bad", undefined), null); // movie and series both match: ambiguous
+  assert.equal(pickDefault(RESULTS, "Breaking", "episode"), null);
+  assert.equal(pickDefault(RESULTS, "", "episode"), null);
+  assert.equal(pickDefault([], "Breaking Bad", "episode"), null);
+  assert.equal(pickDefault(null, "Breaking Bad", "episode"), null);
+});
