@@ -481,3 +481,7 @@ const SEASONS = [
 test("upNext: same season next", () => {
   assert.deepEqual(upNext(SEASONS.slice(0, 1), 1, 3), { season: 1, episode: 4, name: "E4 name" });
 });
+
+test("upNext: rolls to next season", () => {
+  assert.deepEqual(upNext(SEASONS, 1, 5), { season: 2, episode: 1, name: "" });
+});
