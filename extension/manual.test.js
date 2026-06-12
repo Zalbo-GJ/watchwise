@@ -421,3 +421,12 @@ test("formFocusFor: season or title from the query or a fresh flag for this tab"
   assert.equal(formFocusFor("?focus=evil", null, 1, NOW), null);
   assert.equal(formFocusFor("", null, 1, NOW), null);
 });
+
+test("formStart: closed only for a plain popup over a detected show", () => {
+  assert.deepEqual(formStart({ detected: true, prefill: null, focus: null }), { open: false, focus: null });
+  assert.deepEqual(formStart({ detected: false, prefill: null, focus: null }), { open: true, focus: "title" });
+  assert.deepEqual(formStart({ detected: true, prefill: { title: "X" }, focus: null }), { open: true, focus: "title" });
+  assert.deepEqual(formStart({ detected: true, prefill: null, focus: "title" }), { open: true, focus: "title" });
+  assert.deepEqual(formStart({ detected: true, prefill: null, focus: "season" }), { open: true, focus: "season" });
+  assert.deepEqual(formStart({ detected: false, prefill: { title: "X" }, focus: "season" }), { open: true, focus: "season" });
+});
