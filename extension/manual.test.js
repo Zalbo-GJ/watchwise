@@ -500,3 +500,8 @@ test("upNext: episode missing from data", () => {
   assert.equal(upNext(data, 1, 9), null);
   assert.equal(upNext(data, 7, 1), null);
 });
+
+test("upNextText", () => {
+  assert.equal(upNextText({ season: 2, episode: 6, name: "Name" }), "Up next: S2 E6 · Name");
+  assert.equal(upNextText({ season: 2, episode: 6, name: "" }), "Up next: S2 E6");
+});
