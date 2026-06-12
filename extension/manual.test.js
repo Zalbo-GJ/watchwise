@@ -328,3 +328,14 @@ test("searchView: results, empty, no-app, timeout and errors", () => {
   assert.equal(searchView({ ok: false, error: "tmdb" }).state, "error");
   assert.equal(searchView({ ok: true, data: RESULTS.concat(RESULTS, RESULTS) }).items.length, 6);
 });
+
+test("posterUrl and typeLabel", () => {
+  assert.equal(posterUrl("/bb.jpg"), "https://image.tmdb.org/t/p/w92/bb.jpg");
+  assert.equal(posterUrl(null), null);
+  assert.equal(posterUrl("//evil.example/x.jpg"), null);
+  assert.equal(posterUrl("/a b.jpg"), null);
+  assert.equal(posterUrl("/bb.jpg", "w185"), "https://image.tmdb.org/t/p/w185/bb.jpg");
+  assert.equal(posterUrl("/bb.jpg", "original"), "https://image.tmdb.org/t/p/w92/bb.jpg");
+  assert.equal(typeLabel("tv"), "Series");
+  assert.equal(typeLabel("movie"), "Film");
+});
