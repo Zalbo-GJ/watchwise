@@ -367,3 +367,14 @@ test("formToInput: a pick adds tmdbId/mediaType and its year", () => {
 });
 
 import { focusHandoff } from "./manual.js";
+
+test("focusHandoff: focus moves only when the hidden field had it", () => {
+  const input = { id: "in" };
+  const select = { id: "sel" };
+  assert.equal(focusHandoff(input, input, select), select);
+  assert.equal(focusHandoff({ id: "other" }, input, select), null);
+  assert.equal(focusHandoff(null, input, select), null);
+  assert.equal(focusHandoff(input, null, select), null);
+});
+
+import { searchingView, undoMessage, syncText } from "./manual.js";
