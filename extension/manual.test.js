@@ -131,3 +131,13 @@ test("formPrefill: context-menu prefill wins over detection", () => {
     show: "Heat", kind: "movie", season: null, episode: null, year: null, remembered: false, hint: "",
   });
 });
+
+test("formPrefill: nothing detected parses the tab title; unsupported pages stay empty", () => {
+  const r = formPrefill({ url: "https://a.com/", tabTitle: "Breaking Bad S01E02 | Site", parse: parseCandidates });
+  assert.equal(r.show, "Breaking Bad");
+  assert.equal(r.kind, "episode");
+  assert.equal(r.season, 1);
+  const e = formPrefill({ url: "chrome://extensions", tabTitle: "Extensions", parse: parseCandidates });
+  assert.equal(e.show, "");
+  assert.equal(formPrefill({}).show, "");
+});
