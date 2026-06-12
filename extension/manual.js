@@ -146,3 +146,66 @@ function formValues(show, kind, season, episode, year) {
     year: Number.isInteger(year) ? year : null,
   };
 }
+
+// Detected clues, with a Netflix episode's missing season taken from memory.
+function fromClues(clues, memory) {
+  const v = formValues(clues.show, clues.kind, clues.season, clues.episode, clues.year);
+  let remembered = clues.seasonFrom === "memory";
+  let hint = "";
+  if (clues.site === "netflix" && v.kind === "episode" && v.season == null) {
+    v.season = seasonFor(memory, clues.show, clues.episode);
+    if (v.season != null) remembered = true;
+    else hint = SEASON_HINT;
+  }
+  return { ...v, remembered, hint };
+}
+
+// What the popup form starts with.
+export function formPrefill({ clues, memory, prefill, url, tabTitle, parse } = {}) {
+  if (prefill && prefill.from === "detected") return fromClues({ ...prefill, show: prefill.title }, memory);
+  if (prefill) {
+    return { ...formValues(prefill.title, prefill.kind, prefill.season, prefill.episode, prefill.year), remembered: false, hint: "" };
+  }
+  if (clues && clues.show) return fromClues(clues, memory);
+  const p = trackable(url) ? parseTitle(parse, tabTitle) : null;
+  const f = p ? fieldsFromParse(p) : { title: "" };
+  return { ...formValues(f.title, f.kind, f.season, f.episode, f.year), remembered: false, hint: "" };
+}
+
+// Form fields (strings) to the manualLog message. The prefilled year is kept only
+// while the title is unchanged. A picked search result adds its TMDB id, type and year.
+export function formToInput(values, prefilled, pick) {
+  const kind = values.kind === "episode" ? "episode" : "movie";
+  const num = (v) => {
+    const n = toInt(v);
+    return isPosInt(n) ? n : null;
+  };
+  const sameTitle = prefilled && cleanText(values.show) === cleanText(prefilled.show);
+  const input = {
+    kind,
+    show: values.show,
+    season: kind === "episode" ? num(values.season) : null,
+    episode: kind === "episode" ? num(values.episode) : null,
+    year: sameTitle && Number.isInteger(prefilled.year) ? prefilled.year : null,
+  };
+  if (pick) {
+    if (Number.isInteger(pick.year)) input.year = pick.year;
+    input.tmdbId = pick.id;
+    input.mediaType = pick.mediaType;
+  }
+  return input;
+}
+
+// --- Title search (through the open Watchwise tab) ---
+
+export const SEARCH_MIN = 2;
+
+// Swapping a field for another (number box <-> list): where focus goes, or null to leave it.
+export function focusHandoff(active, hidden, replacement) {
+  return active && hidden && active === hidden ? replacement : null;
+}
+
+export const SEARCH_DELAY_MS = 300;
+const MAX_RESULTS = 6;
+const POSTER_BASE = "https://image.tmdb.org/t/p/";
+const POSTER_SIZES = ["w92", "w185"];
