@@ -505,3 +505,14 @@ test("upNextText", () => {
   assert.equal(upNextText({ season: 2, episode: 6, name: "Name" }), "Up next: S2 E6 · Name");
   assert.equal(upNextText({ season: 2, episode: 6, name: "" }), "Up next: S2 E6");
 });
+
+test("itemLabel: plain, rate and want items", async () => {
+  const { itemLabel } = await import("./manual.js");
+  assert.equal(itemLabel({ show: "Dark", season: 1, episode: 3 }), "Dark S1·E3");
+  assert.equal(itemLabel({ show: "Heat" }), "Heat");
+  assert.equal(itemLabel({}), "Unknown");
+  assert.equal(itemLabel({ action: "rate", rating: 4, show: "Dark", season: 1, episode: 3 }), "Rated 4★ · Dark S1·E3");
+  assert.equal(itemLabel({ action: "rate", rating: 5, show: "Heat" }), "Rated 5★ · Heat");
+  assert.equal(itemLabel({ action: "want", show: "Inception" }), "Watchlist · Inception");
+  assert.equal(itemLabel({ action: "want", tmdbId: 5 }), "Watchlist · Unknown");
+});
