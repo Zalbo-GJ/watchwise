@@ -70,3 +70,23 @@ test("forwards acks to the worker", () => {
   listeners.message({ source: win, data: { source: "watchwise-app", type: "ack", id: "x", result: "saved" } });
   assert.deepEqual(sent, [{ type: "ack", id: "x", result: "saved" }]);
 });
+
+test("ignores foreign sources and other senders", async () => {
+  const { win, posted, sent, listeners } = setup();
+  listeners.message({ source: {}, data: { source: "watchwise-app", type: "ack", id: "x" } });
+  listeners.message({ source: win, data: { source: "other", type: "ack", id: "x" } });
+  listeners.message({ source: win, data: { source: "watchwise-ext", type: "ready" } });
+  listeners.message({ source: win, data: null });
+  await tick();
+  assert.equal(sent.length, 0);
+  assert.equal(posted.length, 1);
+});
+
+function withRuntime() {
+  const s = setup();
+  const sent = [];
+  s.respond = (m) => sent.push(m);
+  s.sent2 = sent;
+  s.relay = (msg) => s.b.onRuntimeMessage(msg, {}, s.respond);
+  return s;
+}
