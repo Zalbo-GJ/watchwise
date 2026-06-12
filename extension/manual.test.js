@@ -391,3 +391,7 @@ test("nowCard: actions per state", () => {
   assert.deepEqual(a("saved"), []);
   assert.deepEqual(a("none"), []);
 });
+
+test("searchingView: shown while a search is in flight", () => {
+  assert.deepEqual(searchingView(), { state: "searching", items: [], text: "Searching…" });
+});
