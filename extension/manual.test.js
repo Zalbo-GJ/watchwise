@@ -35,3 +35,17 @@ test("buildManualDetection: film ignores season/episode; site defaults to manual
     confirmed: true, source: "manual", watchedAt: new Date(NOW).toISOString(),
   });
 });
+
+test("buildManualDetection: validation", () => {
+  const ep = (o) => buildManualDetection({ kind: "episode", show: "Dark", season: 1, episode: 1, ...o }, "x", NOW, () => "i");
+  assert.ok(ep({ show: "   " }).error);
+  assert.ok(ep({ show: undefined }).error);
+  assert.ok(ep({ season: null }).error);
+  assert.ok(ep({ season: 0 }).error);
+  assert.ok(ep({ season: 1.5 }).error);
+  assert.ok(ep({ episode: 0 }).error);
+  assert.ok(ep({ episode: "" }).error);
+  assert.ok(buildManualDetection({ kind: "song", show: "X" }, "x", NOW).error);
+  assert.ok(buildManualDetection(null, "x", NOW).error);
+  assert.ok(ep({}).detection);
+});
