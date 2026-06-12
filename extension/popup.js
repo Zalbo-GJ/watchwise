@@ -166,3 +166,58 @@ async function renderSite(tab) {
     }
   });
 }
+
+async function getTabState(tab) {
+  if (!tab || tab.id == null) return null;
+  try {
+    return await chrome.runtime.sendMessage({ type: "getTab", tabId: tab.id });
+  } catch {
+    return null;
+  }
+}
+
+const seasonsCache = new Map(); // tvId -> seasons reply, shared by the form and Up next
+let upNextItem = null; // what Log it logs: {input}
+let upNextGate = 0;
+let nowLoggedId = null; // the item the card's Undo takes back
+let popupTab = null; // the tab this popup is about (set in init)
+
+// Redraw the card and the lists after a log, an undo or a Remove.
+async function refresh() {
+  const fresh = await getTabState(popupTab);
+  await Promise.all([renderNow(fresh), renderLists()]);
+}
+
+async function renderNow(state) {
+  let recent = [];
+  let queue = [];
+  try {
+    ({ recent = [], queue = [] } = await chrome.storage.local.get(["recent", "queue"]));
+  } catch {
+    // Show the card without the saved state.
+  }
+  const status = tabStatus(state, recent);
+  nowLoggedId = state && state.logged ? state.logged.id : null;
+  const queued = nowLoggedId != null && queue.some((d) => d.id === nowLoggedId);
+  const card = nowCard(status, state && state.clues, { queued });
+  const empty = card.statusText === "Nothing playing";
+  $("now").hidden = empty;
+  if (empty) return card;
+  $("now-status").dataset.state = status.state;
+  $("now-title").textContent = card.title;
+  $("now-sub").textContent = card.sub;
+  $("now-sub").hidden = !card.sub;
+  $("now-status").textContent = card.statusText;
+  $("now-bar").hidden = !card.showBar;
+  // The bar runs to the 85% mark, where the show is logged.
+  $("now-fill").style.width = `${card.percent * 0.85}%`;
+  $("now-bar").setAttribute("aria-valuenow", String(card.percent));
+  $("now-log").hidden = !card.actions.includes("log");
+  $("now-fix").hidden = !card.actions.includes("fix");
+  $("now-season").hidden = !card.actions.includes("season");
+  $("now-undo").hidden = !card.actions.includes("undo");
+  $("now-actions").hidden = card.actions.length === 0;
+  // Not awaited: the seasons request can take seconds and must not hold the rest of the popup.
+  renderUpNext(status.state, [...queue, ...recent].find((d) => d.id === nowLoggedId)).catch(() => {});
+  return card;
+}
