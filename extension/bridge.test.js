@@ -42,3 +42,14 @@ test("ready tells the worker the app is up", async () => {
   await tick();
   assert.deepEqual(sent, [{ type: "appReady" }]);
 });
+
+test("upcoming from the page is relayed to the worker", async () => {
+  const { win, sent, listeners } = setup();
+  const items = [{ tmdbId: 1, show: "X", season: 2, episode: 6, name: "N", airDate: "2026-11-23" }];
+  listeners.message({ source: win, data: { source: "watchwise-app", type: "upcoming", items } });
+  await tick();
+  assert.deepEqual(sent, [{ type: "upcoming", items }]);
+  listeners.message({ source: win, data: { source: "watchwise-app", type: "upcoming", items: "bad" } });
+  await tick();
+  assert.equal(sent.length, 1);
+});
