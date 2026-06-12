@@ -69,3 +69,80 @@ export function promptRuns(url, sites) {
   if (kind !== "other") return false;
   return Boolean(sites && sites[new URL(url).origin]);
 }
+
+// Keyboard shortcut: show the in-page card now, or open the popup form.
+export function commandAction(tabState, url, sites) {
+  return tabState && hasCompleteClues(tabState.clues) && promptRuns(url, sites) ? "ask" : "popup";
+}
+
+function parseTitle(parse, text) {
+  if (typeof parse !== "function" || !text) return null;
+  try {
+    const p = parse([text]);
+    return p && p.show ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+const trackable = (url) => {
+  const kind = siteKind(url);
+  return kind === "netflix" || kind === "other";
+};
+
+// Right-click menu: what to put in the form. Selection, else the detected show,
+// else the parsed tab title.
+export function buildPrefill(info, tab, tabState, parse, now) {
+  const base = { tabId: tab && tab.id != null ? tab.id : null, at: now };
+  const sel = cleanText(info && info.selectionText).slice(0, 200);
+  if (sel) {
+    const p = parseTitle(parse, sel);
+    if (p && isPosInt(p.season) && isPosInt(p.episode)) {
+      return { ...base, from: "selection", title: p.show, kind: "episode", season: p.season, episode: p.episode };
+    }
+    return { ...base, from: "selection", title: sel };
+  }
+  const c = tabState && tabState.clues;
+  if (c && c.show) {
+    const p = { ...base, from: "detected", title: c.show, kind: c.kind, season: c.season ?? null, episode: c.episode ?? null, year: c.year ?? null };
+    if (c.site) p.site = c.site;
+    if (c.seasonFrom) p.seasonFrom = c.seasonFrom;
+    return p;
+  }
+  const p = tab && trackable(tab.url) ? parseTitle(parse, tab.title) : null;
+  if (p) return { ...base, from: "title", ...fieldsFromParse(p) };
+  return { ...base, from: "none", title: "" };
+}
+
+function fieldsFromParse(p) {
+  const episodic = isPosInt(p.season) && isPosInt(p.episode);
+  return {
+    title: p.show,
+    kind: episodic ? "episode" : "movie",
+    season: episodic ? p.season : null,
+    episode: episodic ? p.episode : null,
+    year: Number.isInteger(p.year) ? p.year : null,
+  };
+}
+
+// The stored prefill applies only to its own tab and for 2 minutes.
+// A prefill made without a tab (popup window opened with no ?tab) applies to a
+// popup that has no ?tab query either.
+export function prefillFor(prefill, tabId, now, { fromQuery = false } = {}) {
+  if (!prefill) return null;
+  const sameTab = prefill.tabId === tabId || (prefill.tabId == null && !fromQuery);
+  if (!sameTab) return null;
+  const age = now - prefill.at;
+  return age >= 0 && age <= PREFILL_MS ? prefill : null;
+}
+
+function formValues(show, kind, season, episode, year) {
+  const k = kind === "episode" || kind === "movie" ? kind : isPosInt(episode) ? "episode" : "movie";
+  return {
+    show: show || "",
+    kind: k,
+    season: isPosInt(season) ? season : null,
+    episode: isPosInt(episode) ? episode : null,
+    year: Number.isInteger(year) ? year : null,
+  };
+}
