@@ -245,3 +245,23 @@ test("search timing constants and shouldSearch", () => {
   assert.equal(shouldSearch("Br"), true);
   assert.equal(shouldSearch(undefined), false);
 });
+
+test("latestOnly: responses for an older reqId are dropped", () => {
+  const gate = latestOnly();
+  const a = gate.next();
+  const b = gate.next();
+  assert.notEqual(a, b);
+  assert.equal(gate.accept(a), false);
+  assert.equal(gate.accept(b), true);
+  const c = gate.next();
+  assert.equal(gate.accept(b), false);
+  assert.equal(gate.accept(c), true);
+  gate.next(); // e.g. title cleared: nothing in flight is wanted
+  assert.equal(gate.accept(c), false);
+});
+
+const RESULTS = [
+  { id: 1, mediaType: "movie", title: "Breaking Bad", year: 2017, posterPath: null },
+  { id: 1396, mediaType: "tv", title: "Breaking Bad", year: 2008, posterPath: "/bb.jpg" },
+  { id: 3, mediaType: "tv", title: "Breaking Bad: Behind", year: 2010, posterPath: null },
+];
