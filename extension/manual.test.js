@@ -457,3 +457,11 @@ test("pickHint asks for a pick when results exist but no series is picked", () =
   assert.equal(pickHint({ kind: "episode", picked: false, results: 0 }), "");
   assert.equal(pickHint({ kind: "movie", picked: false, results: 3 }), "");
 });
+
+test("seasonDefault keeps a known season, else the first one so episodes list straight away", () => {
+  const opts = [{ value: 1 }, { value: 2 }, { value: 3 }];
+  assert.equal(seasonDefault(opts, 2), 2);
+  assert.equal(seasonDefault(opts, null), 1);
+  assert.equal(seasonDefault(opts, 9), 1);
+  assert.equal(seasonDefault([], null), null);
+});
