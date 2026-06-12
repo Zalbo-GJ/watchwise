@@ -53,3 +53,14 @@ test("upcoming from the page is relayed to the worker", async () => {
   await tick();
   assert.equal(sent.length, 1);
 });
+
+test("queue storage change re-posts, other changes do not", async () => {
+  const { posted, changed } = setup([{ id: "a" }]);
+  changed()({ recent: {} }, "local");
+  changed()({ queue: {} }, "sync");
+  await tick();
+  assert.equal(posted.length, 1);
+  changed()({ queue: {} }, "local");
+  await tick();
+  assert.equal(posted.length, 2);
+});
