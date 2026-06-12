@@ -226,3 +226,13 @@ test("focusSeason: ?focus=season, or a fresh session flag for this tab", () => {
   assert.equal(focusSeason("", null, 1, NOW), false);
   assert.equal(focusSeason("?tab=1", undefined, 1, NOW), false);
 });
+
+test("nowCard: Netflix is named, not shown as the site id", () => {
+  const c = { show: "Dark", kind: "episode", season: 2, episode: 3, site: "netflix" };
+  assert.equal(nowCard({ state: "tracking", percent: 1, label: "x" }, c).sub, "S2 · E3 · Netflix");
+});
+
+import {
+  latestOnly, pickDefault, episodeOptions, seasonOptions, searchView, posterUrl, typeLabel, pickHint, seasonDefault,
+  normTitle, shouldSearch, SEARCH_MIN, SEARCH_DELAY_MS,
+} from "./manual.js";
