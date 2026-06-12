@@ -446,3 +446,7 @@ test("logNowInput: the detected item; a pick only when it is that title and type
   const film = logNowInput({ show: "Heat", kind: "movie", season: null, episode: null, year: null }, null);
   assert.deepEqual(film, { kind: "movie", show: "Heat", season: null, episode: null, year: null });
 });
+
+test("undoMessage: missing", () => {
+  assert.equal(undoMessage({ result: "missing" }), "Already removed");
+});
