@@ -209,3 +209,74 @@ export const SEARCH_DELAY_MS = 300;
 const MAX_RESULTS = 6;
 const POSTER_BASE = "https://image.tmdb.org/t/p/";
 const POSTER_SIZES = ["w92", "w185"];
+
+export const shouldSearch = (query) => cleanText(query).length >= SEARCH_MIN;
+
+// Request ids for the popup's searches: only the newest one's answer is used.
+export function latestOnly() {
+  let latest = 0;
+  return {
+    next: () => ++latest,
+    accept: (id) => id === latest,
+  };
+}
+
+export function normTitle(s) {
+  if (typeof s !== "string") return "";
+  return s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// The detected show's exact match of the right type, to pre-select; else null.
+// Only a single candidate counts: several exact matches are narrowed by the
+// prefilled year (+-1) when there is one, and left for the user if still ambiguous.
+export function pickDefault(results, detectedShow, kind, year) {
+  const want = normTitle(detectedShow);
+  if (!want || !Array.isArray(results)) return null;
+  const type = kind === "episode" ? "tv" : kind === "movie" ? "movie" : null;
+  let hits = results.filter((r) => r && normTitle(r.title) === want && (!type || r.mediaType === type));
+  if (hits.length > 1 && Number.isInteger(year)) {
+    hits = hits.filter((r) => Number.isInteger(r.year) && Math.abs(r.year - year) <= 1);
+  }
+  return hits.length === 1 ? hits[0] : null;
+}
+
+export const typeLabel = (mediaType) => (mediaType === "tv" ? "Series" : "Film");
+
+export function posterUrl(path, size = "w92") {
+  const w = POSTER_SIZES.includes(size) ? size : "w92";
+  return typeof path === "string" && /^\/[\w.-]+$/.test(path) ? `${POSTER_BASE}${w}${path}` : null;
+}
+
+export function seasonOptions(seasons) {
+  if (!Array.isArray(seasons)) return [];
+  return seasons.map((s) => {
+    const base = `Season ${s.season}`;
+    const name = cleanText(s.name);
+    return { value: s.season, label: name && name !== base ? `${base} · ${name}` : base };
+  });
+}
+
+export function episodeOptions(season) {
+  if (!season || !Array.isArray(season.episodes)) return [];
+  return season.episodes.map((e) => {
+    const name = cleanText(e.name);
+    return { value: e.episode, label: name ? `Episode ${e.episode} · ${name}` : `Episode ${e.episode}` };
+  });
+}
+
+// What the result list shows for an appRequest search reply.
+export function searchView(reply) {
+  if (reply && reply.ok) {
+    const items = Array.isArray(reply.data) ? reply.data.slice(0, MAX_RESULTS) : [];
+    return items.length ? { state: "results", items, text: "" } : { state: "empty", items: [], text: "No matches. Try the original title or fewer words." };
+  }
+  const error = reply && reply.error;
+  if (error === "no-app") return { state: "no-app", items: [], text: "Open Watchwise to search" };
+  if (error === "reload-app") return { state: "reload-app", items: [], text: "Reload the Watchwise tab" };
+  if (!reply || error === "timeout") return { state: "timeout", items: [], text: "Watchwise didn't answer" };
+  return { state: "error", items: [], text: "Search isn't working right now" };
+}
+
+// Shown in the search note while a request is in flight.
+export const searchingView = () => ({ state: "searching", items: [], text: "Searching…" });
