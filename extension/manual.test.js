@@ -172,3 +172,20 @@ test("prefillFor: a prefill with no tab applies when the popup has no ?tab query
   // a prefill for a known tab still needs that tab
   assert.equal(prefillFor({ ...p, tabId: 4 }, 7, NOW), null);
 });
+
+test("formPrefill: a detected right-click prefill gets the Netflix season logic", () => {
+  const tab = { id: 4, url: "https://www.netflix.com/watch/1", title: "Netflix" };
+  const clues = { site: "netflix", show: "Dark", kind: "episode", season: null, episode: 6, episodeTitle: "X", year: null };
+  const prefill = buildPrefill({}, tab, { clues }, parseCandidates, NOW);
+  const mem = { dark: { season: 2, lastEpisode: 5, updatedAt: 0 } };
+  const r = formPrefill({ prefill, memory: mem });
+  assert.equal(r.season, 2);
+  assert.equal(r.remembered, true);
+  const none = formPrefill({ prefill, memory: {} });
+  assert.equal(none.season, null);
+  assert.equal(none.hint, SEASON_HINT);
+  // a selection prefill is left alone
+  assert.equal(formPrefill({ prefill: { tabId: 4, at: NOW, from: "selection", title: "Dark" }, memory: mem }).season, null);
+});
+
+import { nowCard } from "./manual.js";
