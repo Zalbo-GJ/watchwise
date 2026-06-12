@@ -485,3 +485,7 @@ test("upNext: same season next", () => {
 test("upNext: rolls to next season", () => {
   assert.deepEqual(upNext(SEASONS, 1, 5), { season: 2, episode: 1, name: "" });
 });
+
+test("upNext: caught up returns null", () => {
+  assert.equal(upNext(SEASONS, 2, 8), null);
+});
