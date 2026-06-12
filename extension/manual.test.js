@@ -465,3 +465,15 @@ test("seasonDefault keeps a known season, else the first one so episodes list st
   assert.equal(seasonDefault(opts, 9), 1);
   assert.equal(seasonDefault([], null), null);
 });
+
+test("shortcutText reads the log-now command", () => {
+  assert.equal(shortcutText([{ name: "log-now", shortcut: "Alt+Shift+W" }]), "Shortcut: Alt+Shift+W");
+  assert.equal(shortcutText([{ name: "log-now", shortcut: "" }]), "Shortcut: Not set");
+  assert.equal(shortcutText([{ name: "other", shortcut: "Ctrl+Q" }]), "Shortcut: Not set");
+  assert.equal(shortcutText(undefined), "Shortcut: Not set");
+});
+
+const SEASONS = [
+  { season: 1, name: "Season 1", episodes: [1, 2, 3, 4, 5].map((e) => ({ episode: e, name: `E${e} name` })) },
+  { season: 2, name: "Season 2", episodes: [1, 2, 3, 4, 5, 6, 7, 8].map((e) => ({ episode: e, name: e === 1 ? "" : `B${e}` })) },
+];
