@@ -296,3 +296,11 @@ test("pickDefault: ambiguous exact matches are not auto-picked; year narrows", (
   const same = [{ id: 1, mediaType: "tv", title: "Dark", year: 2017 }, { id: 3, mediaType: "tv", title: "Dark", year: 2018 }];
   assert.equal(pickDefault(same, "Dark", "episode", 2017), null);
 });
+
+test("episodeOptions: numbered and named", () => {
+  assert.deepEqual(episodeOptions({ season: 3, name: "Season 3", episodes: [{ episode: 6, name: "Red Handed" }, { episode: 7, name: "" }] }), [
+    { value: 6, label: "Episode 6 · Red Handed" },
+    { value: 7, label: "Episode 7" },
+  ]);
+  assert.deepEqual(episodeOptions(null), []);
+});
