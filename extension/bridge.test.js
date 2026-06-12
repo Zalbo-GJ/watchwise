@@ -35,3 +35,10 @@ test("ready posts the current queue", async () => {
   await tick();
   assert.deepEqual(posted[1][0], { source: "watchwise-ext", type: "queue", items: [{ id: "a" }] });
 });
+
+test("ready tells the worker the app is up", async () => {
+  const { win, sent, listeners } = setup();
+  listeners.message({ source: win, data: { source: "watchwise-app", type: "ready" } });
+  await tick();
+  assert.deepEqual(sent, [{ type: "appReady" }]);
+});
