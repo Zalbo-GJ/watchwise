@@ -356,3 +356,14 @@ test("buildManualDetection keeps tmdbId/mediaType and rejects a kind mismatch", 
   assert.equal("tmdbId" in plain, false);
   assert.equal("mediaType" in plain, false);
 });
+
+test("formToInput: a pick adds tmdbId/mediaType and its year", () => {
+  const pick = { id: 1396, mediaType: "tv", title: "Breaking Bad", year: 2008 };
+  assert.deepEqual(formToInput({ show: "Breaking Bad", kind: "episode", season: "1", episode: "2" }, null, pick), {
+    kind: "episode", show: "Breaking Bad", season: 1, episode: 2, year: 2008, tmdbId: 1396, mediaType: "tv",
+  });
+  const noPick = formToInput({ show: "Heat", kind: "movie" }, null, null);
+  assert.equal("tmdbId" in noPick, false);
+});
+
+import { focusHandoff } from "./manual.js";
