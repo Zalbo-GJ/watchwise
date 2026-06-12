@@ -27,3 +27,11 @@ test("buildManualDetection: episode", () => {
     },
   });
 });
+
+test("buildManualDetection: film ignores season/episode; site defaults to manual", () => {
+  const r = buildManualDetection({ kind: "movie", show: "Heat", season: 0, episode: "x" }, "", NOW, () => "id2");
+  assert.deepEqual(r.detection, {
+    id: "id2", site: "manual", kind: "movie", show: "Heat", year: null,
+    confirmed: true, source: "manual", watchedAt: new Date(NOW).toISOString(),
+  });
+});
