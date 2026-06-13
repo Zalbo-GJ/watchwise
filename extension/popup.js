@@ -364,3 +364,308 @@ async function takeFormFocus(tabId) {
     return formFocusFor(location.search, null, tabId, Date.now());
   }
 }
+
+// What the search knows, for the "pick a title" hint under Season/Episode.
+const pickState = { picked: false, results: 0 };
+function renderPickHint() {
+  const kind = document.querySelector('input[name="kind"]:checked')?.value;
+  const text = pickHint({ kind, ...pickState });
+  $("log-pick-hint").textContent = text;
+  $("log-pick-hint").hidden = !text;
+}
+
+function setKind(kind) {
+  for (const r of document.querySelectorAll('input[name="kind"]')) r.checked = r.value === kind;
+  $("log-se").hidden = kind !== "episode";
+  renderPickHint();
+}
+
+const numText = (n) => (n == null ? "" : String(n));
+
+// Search and seasons go through the worker to the open Watchwise tab.
+async function appRequest(req) {
+  try {
+    return await chrome.runtime.sendMessage({ type: "appRequest", ...req });
+  } catch {
+    return undefined; // treated as "didn't answer"
+  }
+}
+
+function fillSelect(sel, options, placeholder, want) {
+  sel.replaceChildren();
+  const hasWant = options.some((o) => o.value === want);
+  if (!hasWant) {
+    const p = document.createElement("option");
+    p.value = "";
+    p.textContent = placeholder;
+    sel.appendChild(p);
+  }
+  for (const o of options) {
+    const el = document.createElement("option");
+    el.value = String(o.value);
+    el.textContent = o.label;
+    sel.appendChild(el);
+  }
+  sel.value = hasWant ? String(want) : "";
+}
+
+// Title search under the Title box: results list, picked title, seasons as selects.
+function initSearch(v) {
+  const input = $("log-show");
+  const list = $("log-results");
+  const gate = latestOnly();
+  const seasonGate = latestOnly();
+  let items = [];
+  let active = -1;
+  let timer = null;
+  let pick = null;
+  let seasons = null; // selects in use while set
+  let autoPick = null; // the detected title's exact match, for Log now
+
+  const num = (s) => (/^\d+$/.test(s) ? Number(s) : null);
+
+  function note(view) {
+    const show = view && view.state !== "results";
+    $("log-search").hidden = !show;
+    $("log-search-text").textContent = show ? view.text : "";
+    $("log-open").hidden = !(view && view.state === "no-app");
+  }
+
+  function setActive(i) {
+    active = i;
+    [...list.children].forEach((li, n) => li.setAttribute("aria-selected", String(n === i)));
+    if (i >= 0 && list.children[i]) {
+      input.setAttribute("aria-activedescendant", list.children[i].id);
+      list.children[i].scrollIntoView({ block: "nearest" });
+    } else {
+      input.removeAttribute("aria-activedescendant");
+    }
+  }
+
+  function closeList() {
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    setActive(-1);
+  }
+
+  function openList() {
+    if (!items.length) return;
+    list.replaceChildren();
+    items.forEach((r, i) => {
+      const li = document.createElement("li");
+      li.id = `log-opt-${i}`;
+      li.className = "result";
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      const src = posterUrl(r.posterPath);
+      const poster = document.createElement(src ? "img" : "span");
+      poster.className = "poster";
+      if (src) {
+        poster.src = src;
+        poster.alt = "";
+      }
+      poster.setAttribute("aria-hidden", "true");
+      const text = document.createElement("span");
+      text.className = "r-text";
+      const t = document.createElement("span");
+      t.className = "r-title";
+      t.textContent = r.title;
+      const m = document.createElement("span");
+      m.className = "r-meta";
+      m.textContent = [r.year, typeLabel(r.mediaType)].filter(Boolean).join(" · ");
+      text.append(t, m);
+      li.append(poster, text);
+      // Keep focus in the Title box so blur doesn't close the list before the click.
+      li.addEventListener("mousedown", (e) => e.preventDefault());
+      li.addEventListener("click", () => choose(r));
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    setActive(-1);
+  }
+
+  // Show one of the pair for each field, keeping focus if the hidden one had it.
+  function swapFields(toSelects) {
+    for (const f of ["season", "episode"]) {
+      const box = $(`log-${f}`);
+      const sel = $(`log-${f}-select`);
+      const [show, hide] = toSelects ? [sel, box] : [box, sel];
+      const target = focusHandoff(document.activeElement, hide, show);
+      show.hidden = false;
+      hide.hidden = true;
+      box.closest("label").htmlFor = show.id;
+      if (target) {
+        target.focus();
+        if (typeof target.select === "function" && target.tagName === "INPUT") target.select();
+      }
+    }
+  }
+
+  function useNumbers() {
+    if (seasons) {
+      // Keep what was chosen in the selects.
+      $("log-season").value = $("log-season-select").value;
+      $("log-episode").value = $("log-episode-select").value;
+    }
+    seasons = null;
+    swapFields(false);
+  }
+
+  function fillEpisodes(want) {
+    const s = seasons.find((x) => String(x.season) === $("log-season-select").value);
+    fillSelect($("log-episode-select"), episodeOptions(s), "Episode…", want);
+  }
+
+  function useSelects(data, want) {
+    seasons = data;
+    const opts = seasonOptions(data);
+    fillSelect($("log-season-select"), opts, "Season…", seasonDefault(opts, want.season));
+    fillEpisodes(want.episode);
+    swapFields(true);
+  }
+
+  async function loadSeasons(tvId, want) {
+    const id = seasonGate.next();
+    let reply = seasonsCache.get(tvId);
+    if (!reply) reply = await appRequest({ op: "seasons", tvId });
+    if (!seasonGate.accept(id) || !pick || pick.id !== tvId) return;
+    if (reply && reply.ok && Array.isArray(reply.data) && reply.data.length) {
+      seasonsCache.set(tvId, reply);
+      $("log-picked-hint").hidden = true;
+      useSelects(reply.data, want);
+    } else {
+      $("log-picked-hint").hidden = false;
+    }
+  }
+
+  function showPicked() {
+    const el = $("log-picked");
+    el.hidden = !pick;
+    pickState.picked = Boolean(pick);
+    renderPickHint();
+    el.replaceChildren();
+    if (!pick) return;
+    // A big poster so you can tell which title you picked.
+    const src = posterUrl(pick.posterPath, "w185");
+    const poster = document.createElement(src ? "img" : "span");
+    poster.className = "picked-poster";
+    if (src) {
+      poster.src = src;
+      poster.alt = `Poster for ${pick.title}`;
+    } else {
+      poster.setAttribute("aria-hidden", "true");
+    }
+    const text = document.createElement("span");
+    text.className = "picked-text";
+    const label = document.createElement("span");
+    label.className = "picked-label";
+    label.textContent = "Picked";
+    const t = document.createElement("span");
+    t.className = "picked-title";
+    t.textContent = pick.title;
+    const m = document.createElement("span");
+    m.className = "r-meta";
+    m.textContent = [pick.year, typeLabel(pick.mediaType)].filter(Boolean).join(" · ");
+    const h = document.createElement("span");
+    h.id = "log-picked-hint";
+    h.className = "r-meta";
+    h.hidden = true;
+    h.textContent = "Couldn't load its seasons, type the numbers.";
+    text.append(label, t, m, h);
+    el.append(poster, text);
+  }
+
+  function clearPick() {
+    if (!pick) return;
+    pick = null;
+    seasonGate.next();
+    useNumbers();
+    showPicked();
+  }
+
+  function choose(r) {
+    const want = seasons
+      ? { season: num($("log-season-select").value), episode: num($("log-episode-select").value) }
+      : { season: num($("log-season").value.trim()), episode: num($("log-episode").value.trim()) };
+    gate.next(); // a search still in flight must not reopen the list over the pick
+    clearTimeout(timer);
+    useNumbers();
+    pick = r;
+    input.value = r.title;
+    closeList();
+    note(null);
+    showPicked();
+    setKind(r.mediaType === "tv" ? "episode" : "movie");
+    if (r.mediaType === "tv") loadSeasons(r.id, want);
+  }
+
+  async function run(query, auto) {
+    const id = gate.next();
+    note(searchingView());
+    const reply = await appRequest({ op: "search", query: query.trim() });
+    if (!gate.accept(id)) return; // an older search
+    const view = searchView(reply);
+    items = view.items;
+    pickState.results = items.length;
+    renderPickHint();
+    note(view);
+    const def = auto ? pickDefault(items, v.show, v.kind, v.year) : null;
+    if (def) autoPick = def;
+    if (def) choose(def);
+    else if (items.length) openList();
+    else closeList();
+  }
+
+  input.addEventListener("input", () => {
+    gate.next(); // the user is typing: drop anything in flight, incl. the on-open search
+    clearPick();
+    clearTimeout(timer);
+    if (!shouldSearch(input.value)) {
+      items = [];
+      closeList();
+      note(null);
+      return;
+    }
+    timer = setTimeout(() => run(input.value, false), SEARCH_DELAY_MS);
+  });
+
+  input.addEventListener("keydown", (e) => {
+    const open = !list.hidden;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!open) openList();
+      else setActive(Math.min(active + 1, items.length - 1));
+    } else if (e.key === "ArrowUp") {
+      if (!open) return;
+      e.preventDefault();
+      setActive(Math.max(active - 1, 0));
+    } else if (e.key === "Enter") {
+      if (open && active >= 0) {
+        e.preventDefault(); // pick, don't submit
+        choose(items[active]);
+      }
+    } else if (e.key === "Escape") {
+      if (open) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeList();
+      }
+    }
+  });
+  input.addEventListener("blur", closeList);
+  // Background tab: the popup stays open and the typed title is kept.
+  $("log-open").addEventListener("click", () => chrome.tabs.create({ url: WATCHWISE_URL, active: false }));
+  $("log-season-select").addEventListener("change", () => fillEpisodes(null));
+
+  // Detected (or prefilled) title: search straight away, pre-select its exact match.
+  if (shouldSearch(v.show)) run(v.show, true);
+
+  return {
+    get pick() { return pick; },
+    get autoPick() { return autoPick; },
+    clearPick,
+    season: () => (seasons ? $("log-season-select") : $("log-season")),
+    episode: () => (seasons ? $("log-episode-select") : $("log-episode")),
+  };
+}
