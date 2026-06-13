@@ -669,3 +669,21 @@ function initSearch(v) {
     episode: () => (seasons ? $("log-episode-select") : $("log-episode")),
   };
 }
+
+// Sends one manualLog and reports in `status`; on "queued" offers Undo with `undoBtn`.
+async function sendLog(tabId, detection, status, btn, undoBtn, correcting) {
+  btn.disabled = true;
+  undoBtn.hidden = true;
+  status.textContent = "Logging…";
+  let reply;
+  try {
+    const msg = { type: "manualLog", tabId, detection };
+    if (correcting) msg.correcting = true;
+    reply = await chrome.runtime.sendMessage(msg);
+  } catch {
+    reply = null;
+  }
+  status.textContent = resultMessage(reply);
+  btn.disabled = false;
+  return reply;
+}
