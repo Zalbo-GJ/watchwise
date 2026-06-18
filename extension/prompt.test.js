@@ -20,3 +20,16 @@ test("detection key", () => {
   assert.equal(detectionKey({ show: "Breaking Bad", season: 2, episode: 3 }), "breaking bad|2|3");
   assert.equal(detectionKey({ show: "Inception" }), "inception||");
 });
+
+test("candidates order, album, dedupe", () => {
+  assert.deepEqual(
+    buildCandidates({
+      mediaMetadata: { title: "Pilot", album: "Lost" },
+      title: "Watch Lost S1E1",
+      ogTitle: "Watch Lost S1E1",
+      pathname: "/watch/lost",
+    }),
+    ["Lost Pilot", "Pilot", "Watch Lost S1E1", "/watch/lost"]
+  );
+  assert.deepEqual(buildCandidates({ mediaMetadata: null, title: "", ogTitle: null, pathname: "/x" }), ["/x"]);
+});
