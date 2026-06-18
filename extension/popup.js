@@ -687,3 +687,17 @@ async function sendLog(tabId, detection, status, btn, undoBtn, correcting) {
   btn.disabled = false;
   return reply;
 }
+
+async function undo(id, tabId, status, btn) {
+  btn.disabled = true;
+  let reply;
+  try {
+    reply = await chrome.runtime.sendMessage({ type: "undoLog", id, tabId });
+  } catch {
+    reply = null;
+  }
+  btn.disabled = false;
+  status.textContent = undoMessage(reply);
+  if (reply && ["undone", "gone", "missing"].includes(reply.result)) btn.hidden = true;
+  return reply;
+}
