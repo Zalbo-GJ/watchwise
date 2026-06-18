@@ -11,3 +11,7 @@ test("episode question", () => {
     "Mark Breaking Bad S2·E3 as watched?"
   );
 });
+
+test("film question", () => {
+  assert.equal(promptText({ kind: "movie", show: "Inception" }), "Mark Inception as watched?");
+});
