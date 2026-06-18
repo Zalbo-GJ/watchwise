@@ -849,3 +849,17 @@ async function initShortcut() {
     // Keep the static text.
   }
 }
+
+async function init() {
+  $("open").addEventListener("click", openWatchwise);
+  disclosure($("queue-toggle"));
+  disclosure($("more-toggle"));
+  initShortcut();
+  const tab = await targetTab();
+  popupTab = tab;
+  const state = await getTabState(tab);
+  const [card] = await Promise.all([renderNow(state), initToasts(), initBgSync(), initAlerts()]);
+  await Promise.all([renderLists(), renderSite(tab), renderLog(tab, state, card)]);
+}
+
+init();
