@@ -701,3 +701,125 @@ async function undo(id, tabId, status, btn) {
   if (reply && ["undone", "gone", "missing"].includes(reply.result)) btn.hidden = true;
   return reply;
 }
+
+async function renderLog(tab, state, card) {
+  const tabId = tab && tab.id != null ? tab.id : null;
+  const [{ seasonMemory = {} }, prefill] = await Promise.all([
+    chrome.storage.local.get("seasonMemory"),
+    takePrefill(tabId),
+  ]);
+  const v = formPrefill({
+    clues: state && state.clues, memory: seasonMemory, prefill,
+    url: tab && tab.url, tabTitle: tab && tab.title, parse: globalThis.Watchwise?.parseCandidates,
+  });
+  // What the card shows, for Log now (a right-click prefill may differ).
+  const detected = state && state.clues && state.clues.show ? formPrefill({ clues: state.clues, memory: seasonMemory }) : null;
+  $("log-show").value = v.show;
+  $("log-season").value = numText(v.season);
+  $("log-episode").value = numText(v.episode);
+  setKind(v.kind);
+  $("log-hint").textContent = v.hint;
+  $("log-hint").hidden = !v.hint;
+  $("log-remembered").hidden = !v.remembered;
+  $("log-remembered-text").textContent = v.remembered ? `Season ${v.season}, remembered for ${v.show}.` : "";
+
+  const search = initSearch(v);
+  const openForm = disclosure($("log-toggle"));
+  let correcting = false;
+  // A kind that contradicts the picked title goes back to free text.
+  const fits = (kind) => !search.pick || (search.pick.mediaType === "tv") === (kind === "episode");
+  for (const r of document.querySelectorAll('input[name="kind"]')) {
+    r.addEventListener("change", () => {
+      if (!r.checked) return;
+      if (!fits(r.value)) search.clearPick();
+      setKind(r.value);
+    });
+  }
+  const focusSeasonField = () => {
+    openForm(true);
+    if (!fits("episode")) search.clearPick();
+    setKind("episode");
+    const f = search.season();
+    f.focus();
+    if (f.select) f.select();
+  };
+  const focusTitle = () => {
+    openForm(true);
+    const t = $("log-show");
+    t.focus();
+    t.select();
+  };
+  $("log-change").addEventListener("click", focusSeasonField);
+
+
+  // Now watching card.
+  const nowNote = $("now-note");
+  $("now-season").addEventListener("click", focusSeasonField);
+  $("now-fix").addEventListener("click", () => {
+    correcting = true;
+    focusTitle();
+  });
+  $("now-log").addEventListener("click", async () => {
+    if (!detected) return;
+    const input = logNowInput(detected, search.autoPick);
+    nowNote.classList.remove("sr-only");
+    const reply = await sendLog(tabId, input, nowNote, $("now-log"), $("now-undo"), false);
+    if (reply && reply.result === "queued") {
+      await refresh(); // the card's pill turns to "Logged ✓", with Undo
+      nowNote.classList.add("sr-only"); // still announced, not shown twice
+      if (!$("now-undo").hidden) $("now-undo").focus();
+    }
+  });
+  $("up-next-log").addEventListener("click", async () => {
+    if (!upNextItem) return;
+    nowNote.classList.remove("sr-only");
+    const reply = await sendLog(tabId, upNextItem.input, nowNote, $("up-next-log"), $("now-undo"), false);
+    if (reply && reply.result === "queued") {
+      await refresh();
+      nowNote.classList.add("sr-only");
+    }
+  });
+  $("now-undo").addEventListener("click", async () => {
+    if (nowLoggedId == null) return;
+    nowNote.classList.remove("sr-only");
+    await undo(nowLoggedId, tabId, nowNote, $("now-undo"));
+    await refresh();
+    $("log-undo").hidden = true;
+    if (!$("now-log").hidden) $("now-log").focus();
+  });
+
+  // Closed only for a plain open over a detected show. Nothing playing, a right-click
+  // prefill, or Wrong?/Set season on the page open it on Title (or Season).
+  const nothing = !card || card.statusText === "Nothing playing";
+  if (nothing) {
+    $("log-toggle").textContent = "Log what I'm watching";
+    $("log-toggle").classList.remove("plus");
+  }
+  const start = formStart({ detected: !nothing, prefill, focus: await takeFormFocus(tabId) });
+  if (start.focus === "season") focusSeasonField();
+  else if (start.focus === "title") focusTitle();
+
+  const status = $("log-status");
+  const btn = $("log-btn");
+  const undoBtn = $("log-undo");
+  let lastId = null;
+  undoBtn.addEventListener("click", async () => {
+    if (lastId == null) return;
+    await undo(lastId, tabId, status, undoBtn);
+    await refresh();
+  });
+  $("log-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const kind = document.querySelector('input[name="kind"]:checked')?.value || "episode";
+    const detection = formToInput({
+      show: $("log-show").value, kind, season: search.season().value, episode: search.episode().value,
+    }, v, search.pick);
+    const reply = await sendLog(tabId, detection, status, btn, undoBtn, correcting);
+    correcting = false; // one try; the worker keeps nothing behind on already/invalid
+    if (reply && reply.result === "queued") {
+      lastId = reply.id != null ? reply.id : null;
+      undoBtn.hidden = lastId == null;
+      await refresh();
+    }
+  });
+}
