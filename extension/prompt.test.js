@@ -15,3 +15,8 @@ test("episode question", () => {
 test("film question", () => {
   assert.equal(promptText({ kind: "movie", show: "Inception" }), "Mark Inception as watched?");
 });
+
+test("detection key", () => {
+  assert.equal(detectionKey({ show: "Breaking Bad", season: 2, episode: 3 }), "breaking bad|2|3");
+  assert.equal(detectionKey({ show: "Inception" }), "inception||");
+});
