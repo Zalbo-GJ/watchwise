@@ -1,0 +1,9 @@
+/* Styles for the host element only; the card's own styles live inside its shadow root. */
+#watchwise-prompt-host,
+#watchwise-toast-host {
+  all: initial;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 2147483647;
+}
