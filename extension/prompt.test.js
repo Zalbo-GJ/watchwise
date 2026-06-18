@@ -33,3 +33,14 @@ test("candidates order, album, dedupe", () => {
   );
   assert.deepEqual(buildCandidates({ mediaMetadata: null, title: "", ogTitle: null, pathname: "/x" }), ["/x"]);
 });
+
+test("season-less episode question uses the episode name", () => {
+  assert.equal(
+    promptText({ kind: "episode", show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed" }),
+    "Mark The Mentalist E6 · Red Handed as watched?"
+  );
+  assert.equal(
+    detectionKey({ show: "The Mentalist", season: null, episode: 6, episodeTitle: "Red Handed" }),
+    "the mentalist||6|red handed"
+  );
+});
