@@ -837,3 +837,15 @@ async function targetTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab || null;
 }
+
+async function initShortcut() {
+  $("shortcut-change").addEventListener("click", () => {
+    chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+    window.close();
+  });
+  try {
+    $("shortcut-text").textContent = shortcutText(await chrome.commands.getAll());
+  } catch {
+    // Keep the static text.
+  }
+}
