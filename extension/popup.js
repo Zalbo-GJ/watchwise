@@ -823,3 +823,17 @@ async function renderLog(tab, state, card) {
     }
   });
 }
+
+// Opened from the toolbar: the active tab. Opened as a window (popup.html?tab=<id>): that tab.
+async function targetTab() {
+  const id = tabIdFromSearch(location.search);
+  if (id != null) {
+    try {
+      return await chrome.tabs.get(id);
+    } catch {
+      return null;
+    }
+  }
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab || null;
+}
