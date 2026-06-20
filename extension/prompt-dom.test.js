@@ -130,3 +130,16 @@ test("an invalid Yes closes the card instead of offering a rating", async () => 
   nextReply = undefined;
   assert.equal(hosts("watchwise-prompt-host").length, 0);
 });
+
+test("a queued or already-tracked Yes offers the rating", async () => {
+  for (const result of ["queued", "already"]) {
+    const d = { ...D, id: `det-${result}`, show: `Show ${result}` };
+    send({ type: "ask", detection: d });
+    nextReply = { ok: true, result };
+    buttons().find((b) => b.className === "yes").click();
+    await flush();
+    nextReply = undefined;
+    assert.match(hosts("watchwise-prompt-host")[0].textContent, /Saved ✓ · Rate it\?/);
+    for (const h of hosts("watchwise-prompt-host")) h.remove();
+  }
+});
