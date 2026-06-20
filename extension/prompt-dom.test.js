@@ -78,3 +78,18 @@ test("toast replies shown:true and fills its live region after it is on the page
   assert.doesNotMatch(host.textAtInsert, /tracking/);
   assert.match(host.textContent, /Watchwise is tracking — Dark · S2 E3/);
 });
+
+test("with the card up, a toast is not shown and replies shown:false", () => {
+  assert.deepEqual(send({ type: "ask", detection: D }), { shown: true });
+  assert.equal(hosts("watchwise-toast-host").length, 0); // the card replaced the toast
+  assert.deepEqual(send({ type: "toast", kind: "logged", detection: D }), { shown: false });
+  assert.equal(hosts("watchwise-toast-host").length, 0);
+});
+
+const walk = (el, out = []) => {
+  if (typeof el === "string") return out;
+  out.push(el);
+  for (const c of [...(el.shadow ? el.shadow.children : []), ...el.children]) walk(c, out);
+  return out;
+};
+const buttons = () => hosts("watchwise-prompt-host").flatMap((h) => walk(h)).filter((e) => e.tagName === "BUTTON");
