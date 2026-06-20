@@ -120,3 +120,13 @@ test("the rating view closes by itself after 8000 ms", async () => {
   t.fn();
   assert.equal(hosts("watchwise-prompt-host").length, 0);
 });
+
+test("an invalid Yes closes the card instead of offering a rating", async () => {
+  const d = { ...D, id: "det-3", show: "Invalid Show" };
+  send({ type: "ask", detection: d });
+  nextReply = { ok: true, result: "invalid" };
+  buttons().find((b) => b.className === "yes").click();
+  await flush();
+  nextReply = undefined;
+  assert.equal(hosts("watchwise-prompt-host").length, 0);
+});
