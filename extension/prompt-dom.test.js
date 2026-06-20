@@ -108,3 +108,15 @@ test("after Yes the card offers five star buttons; clicking one rates and closes
   assert.deepEqual(sentMsgs.at(-1), { type: "rate", id: "det-1", rating: 3, detection: d });
   assert.equal(hosts("watchwise-prompt-host").length, 0);
 });
+
+test("the rating view closes by itself after 8000 ms", async () => {
+  const d = { ...D, id: "det-2", show: "Timeout Show" };
+  send({ type: "ask", detection: d });
+  buttons().find((b) => b.className === "yes").click();
+  await flush();
+  assert.equal(hosts("watchwise-prompt-host").length, 1);
+  const t = timers.filter((x) => x.fn).at(-1);
+  assert.equal(t.ms, 8000);
+  t.fn();
+  assert.equal(hosts("watchwise-prompt-host").length, 0);
+});
