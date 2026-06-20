@@ -93,3 +93,18 @@ const walk = (el, out = []) => {
   return out;
 };
 const buttons = () => hosts("watchwise-prompt-host").flatMap((h) => walk(h)).filter((e) => e.tagName === "BUTTON");
+
+test("after Yes the card offers five star buttons; clicking one rates and closes", async () => {
+  for (const h of hosts("watchwise-prompt-host")) h.remove();
+  const d = { ...D, id: "det-1", show: "Rate Me" };
+  send({ type: "ask", detection: d });
+  buttons().find((b) => b.className === "yes").click();
+  assert.deepEqual(sentMsgs.at(-1), { type: "confirm", answer: "yes", detection: d });
+  await flush();
+  const stars = buttons().filter((b) => /^Rate \d out of 5$/.test(b.attrs["aria-label"]));
+  assert.deepEqual(stars.map((b) => b.attrs["aria-label"]), [1, 2, 3, 4, 5].map((n) => `Rate ${n} out of 5`));
+  assert.match(hosts("watchwise-prompt-host")[0].textContent, /Saved ✓ · Rate it\?/);
+  stars[2].click();
+  assert.deepEqual(sentMsgs.at(-1), { type: "rate", id: "det-1", rating: 3, detection: d });
+  assert.equal(hosts("watchwise-prompt-host").length, 0);
+});
