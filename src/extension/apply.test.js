@@ -1,0 +1,44 @@
+import { applyDetection, confirmMatch, fixEpisode, undoItem } from "./apply";
+import { matchDetection, mappingKey } from "./match";
+import { readInbox, addItem, _reset } from "./inboxStore";
+import { getDetails, findByImdb } from "../api/tmdb";
+
+jest.mock("./match", () => ({
+  matchDetection: jest.fn(),
+  mappingKey: jest.fn((d) => `${d.site}|${d.kind}|${d.show}`),
+}));
+jest.mock("../api/tmdb", () => ({
+  titleKey: (t) => `${t.mediaType}_${t.id}`,
+  getDetails: jest.fn(),
+  findByImdb: jest.fn(),
+  normalizeTitle: (raw, type) => ({ mediaType: type, id: raw.id, title: raw.title ?? raw.name, posterPath: raw.poster_path ?? null }),
+}));
+
+const show = { mediaType: "tv", id: 7, title: "Show", posterPath: "/p.jpg" };
+const film = { mediaType: "movie", id: 9, title: "Film", posterPath: null };
+const details = { status: "Returning Series", last_episode_to_air: { season_number: 3, episode_number: 10 } };
+const ep = (over = {}) => ({
+  id: "d1", site: "netflix", kind: "episode", show: "Show", year: null,
+  season: 1, episode: 2, confirmed: true, watchedAt: "2026-11-20T10:00:00Z", ...over,
+});
+const mv = (over = {}) => ({ id: "m1", site: "netflix", kind: "movie", show: "Film", year: 2020, confirmed: true, watchedAt: "2026-11-20T10:00:00Z", ...over });
+const entry = (over = {}) => ({
+  mediaType: "tv", tmdbId: 7, title: "Show", posterPath: "/p.jpg", status: "watching",
+  rating: 4, watchedAt: null, progress: { season: 3, episode: 5 }, ...over,
+});
+let shelf;
+beforeEach(() => {
+  window.localStorage.clear();
+  _reset();
+  shelf = { entries: new Map(), restoreEntry: jest.fn(() => Promise.resolve()), removeTitle: jest.fn(() => Promise.resolve()) };
+  mappingKey.mockImplementation((d) => `${d.site}|${d.kind}|${d.show}`);
+  getDetails.mockResolvedValue(details);
+});
+const sureEp = () => matchDetection.mockResolvedValue({ confidence: "sure", title: show, details });
+const item = (id) => readInbox().items.find((i) => i.id === id);
+
+test("unconfirmed detection is skipped", async () => {
+  expect(await applyDetection(ep({ confirmed: false }), shelf)).toEqual({ result: "skipped" });
+  expect(matchDetection).not.toHaveBeenCalled();
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+});
