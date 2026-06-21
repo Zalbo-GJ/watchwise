@@ -164,3 +164,14 @@ test("each unmatched row's search label maps to its own input", () => {
   expect(inputs[0]).not.toBe(inputs[1]);
   expect(inputs[0].id).not.toBe(inputs[1].id);
 });
+
+test("Fix episode shows an error when details fail to load", async () => {
+  getDetails.mockRejectedValue(new Error("boom"));
+  addItem(saved());
+  render(<ExtensionInbox />);
+  await act(async () => {
+    userEvent.click(screen.getByRole("button", { name: "Fix episode" }));
+  });
+  expect(screen.getByText("Couldn't load episodes")).toBeInTheDocument();
+  expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+});
