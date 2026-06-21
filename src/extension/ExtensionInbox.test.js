@@ -73,3 +73,12 @@ test("changed entry shows the changed hint", () => {
   render(<ExtensionInbox />);
   expect(screen.getByText("You've changed this since")).toBeInTheDocument();
 });
+
+test("ambiguous item lists candidates and confirms one", async () => {
+  const other = { mediaType: "movie", id: 8, title: "Severance Film", posterPath: null };
+  addItem({ id: "b", detection: detection(), state: "ambiguous", candidates: [show, other], at: Date.now() });
+  render(<ExtensionInbox />);
+  expect(screen.getByText("Is this the right show?")).toBeInTheDocument();
+  await userEvent.click(screen.getAllByRole("button", { name: "This one" })[1]);
+  expect(confirmMatch).toHaveBeenCalledWith("b", other, expect.objectContaining({ restoreEntry: shelf.restoreEntry }));
+});
