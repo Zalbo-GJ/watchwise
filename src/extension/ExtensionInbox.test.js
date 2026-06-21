@@ -135,3 +135,15 @@ test("undone items show Undone; dismissed items are hidden", () => {
   expect(screen.getByText("Undone")).toBeInTheDocument();
   expect(screen.queryByText("Hidden Thing")).not.toBeInTheDocument();
 });
+
+test("shows 8 newest with Show all when more", async () => {
+  for (let i = 0; i < 10; i++) {
+    addItem({ id: `i${i}`, detection: detection({ show: `Item ${i}` }), state: "unmatched", at: Date.now() - i * 1000 });
+  }
+  render(<ExtensionInbox />);
+  expect(screen.getAllByRole("listitem")).toHaveLength(8);
+  expect(screen.getByText("Item 0")).toBeInTheDocument();
+  expect(screen.queryByText("Item 9")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Show all" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(10);
+});
