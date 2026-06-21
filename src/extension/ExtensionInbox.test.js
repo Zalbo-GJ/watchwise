@@ -127,3 +127,11 @@ test("search only offers titles of the detection's kind", async () => {
   await userEvent.type(inputs[1], "Found{enter}");
   expect(await screen.findByText("Found Film")).toBeInTheDocument();
 });
+
+test("undone items show Undone; dismissed items are hidden", () => {
+  addItem(saved({ id: "x", state: "undone" }));
+  addItem({ id: "y", detection: detection({ show: "Hidden Thing" }), state: "dismissed", at: Date.now() });
+  render(<ExtensionInbox />);
+  expect(screen.getByText("Undone")).toBeInTheDocument();
+  expect(screen.queryByText("Hidden Thing")).not.toBeInTheDocument();
+});
