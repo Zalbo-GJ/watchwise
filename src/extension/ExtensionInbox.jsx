@@ -187,4 +187,36 @@ function Row({ item, entry, shelfApi }) {
   );
 }
 
+function ExtensionInbox() {
+  const { entries, restoreEntry, removeTitle } = useShelf();
+  const [inbox, setInbox] = useState({ items: [], seen: false });
+  const [all, setAll] = useState(false);
+  useEffect(() => subscribeInbox(setInbox), []);
+
+  const items = inbox.items.filter((i) => i.state !== "dismissed").sort((a, b) => b.at - a.at);
+  if (!inbox.seen && items.length === 0) return null;
+  const shown = all ? items : items.slice(0, LIMIT);
+  const shelfApi = { entries, restoreEntry, removeTitle };
+
+  return (
+    <section className="shelf-section ext-inbox" aria-labelledby="ext-inbox-h">
+      <h2 id="ext-inbox-h">Added by the extension</h2>
+      {items.length === 0 ? (
+        <p className="tracker-progress">Nothing added yet.</p>
+      ) : (
+        <ul className="ext-inbox-list">
+          {shown.map((i) => (
+            <Row key={i.id} item={i} entry={entries.get(i.titleKey)} shelfApi={shelfApi} />
+          ))}
+        </ul>
+      )}
+      {!all && items.length > LIMIT && (
+        <button type="button" className="see-all" onClick={() => setAll(true)}>
+          Show all
+        </button>
+      )}
+    </section>
+  );
+}
+
 export default ExtensionInbox;
