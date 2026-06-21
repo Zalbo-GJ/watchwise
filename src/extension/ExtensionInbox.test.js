@@ -112,3 +112,18 @@ test("unmatched item can be searched, picked or dismissed", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
   expect(readInbox().items.find((i) => i.id === "u").state).toBe("dismissed");
 });
+
+test("search only offers titles of the detection's kind", async () => {
+  const tv = { mediaType: "tv", id: 5, title: "Found Show", posterPath: null };
+  const movie = { mediaType: "movie", id: 6, title: "Found Film", posterPath: null };
+  searchMulti.mockResolvedValue([movie, tv]);
+  addItem({ id: "u", detection: detection(), state: "unmatched", at: Date.now() });
+  addItem({ id: "m", detection: detection({ id: "m", kind: "movie", show: "Film", season: undefined, episode: undefined }), state: "unmatched", at: Date.now() - 1000 });
+  render(<ExtensionInbox />);
+  const inputs = screen.getAllByLabelText("Find the right title");
+  await userEvent.type(inputs[0], "Found{enter}");
+  expect(await screen.findByText("Found Show")).toBeInTheDocument();
+  expect(screen.queryByText("Found Film")).not.toBeInTheDocument();
+  await userEvent.type(inputs[1], "Found{enter}");
+  expect(await screen.findByText("Found Film")).toBeInTheDocument();
+});
