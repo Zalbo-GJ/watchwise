@@ -154,3 +154,13 @@ test("seen with no items still shows the panel", () => {
   expect(screen.getByText("Added by the extension")).toBeInTheDocument();
   expect(within(screen.getByRole("region")).getByText(/nothing/i)).toBeInTheDocument();
 });
+
+test("each unmatched row's search label maps to its own input", () => {
+  addItem({ id: "u1", detection: detection({ show: "One" }), state: "unmatched", at: Date.now() });
+  addItem({ id: "u2", detection: detection({ show: "Two" }), state: "unmatched", at: Date.now() - 1000 });
+  render(<ExtensionInbox />);
+  const inputs = screen.getAllByLabelText("Find the right title");
+  expect(inputs).toHaveLength(2);
+  expect(inputs[0]).not.toBe(inputs[1]);
+  expect(inputs[0].id).not.toBe(inputs[1].id);
+});
