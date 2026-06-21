@@ -82,3 +82,19 @@ test("ambiguous item lists candidates and confirms one", async () => {
   await userEvent.click(screen.getAllByRole("button", { name: "This one" })[1]);
   expect(confirmMatch).toHaveBeenCalledWith("b", other, expect.objectContaining({ restoreEntry: shelf.restoreEntry }));
 });
+
+test("Fix episode shows the picker and saves the pick", async () => {
+  addItem(saved());
+  render(<ExtensionInbox />);
+  // act around the click so the details promise resolves inside act
+  await act(async () => {
+    userEvent.click(screen.getByRole("button", { name: "Fix episode" }));
+  });
+  expect(getDetails).toHaveBeenCalledWith("tv", 7);
+  expect(screen.queryByRole("button", { name: "Next episode" })).not.toBeInTheDocument();
+  userEvent.selectOptions(screen.getByLabelText("Season"), "1");
+  await act(async () => {
+    userEvent.selectOptions(screen.getByLabelText("Episode"), "9");
+  });
+  expect(fixEpisode).toHaveBeenCalledWith("a", { season: 1, episode: 9 }, expect.objectContaining({ restoreEntry: shelf.restoreEntry }));
+});
