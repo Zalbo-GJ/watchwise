@@ -147,3 +147,10 @@ test("shows 8 newest with Show all when more", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Show all" }));
   expect(screen.getAllByRole("listitem")).toHaveLength(10);
 });
+
+test("seen with no items still shows the panel", () => {
+  markSeen();
+  render(<ExtensionInbox />);
+  expect(screen.getByText("Added by the extension")).toBeInTheDocument();
+  expect(within(screen.getByRole("region")).getByText(/nothing/i)).toBeInTheDocument();
+});
