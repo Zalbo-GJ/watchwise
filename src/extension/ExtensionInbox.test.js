@@ -66,3 +66,10 @@ test("older saved item for the same title has a disabled Undo with a hint", () =
   expect(screen.getByText("Only the latest can be undone")).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: "Undo" })[1]).toBeDisabled();
 });
+
+test("changed entry shows the changed hint", () => {
+  shelf.entries = new Map([["tv_7", { ...entry, status: "watched" }]]);
+  addItem(saved());
+  render(<ExtensionInbox />);
+  expect(screen.getByText("You've changed this since")).toBeInTheDocument();
+});
