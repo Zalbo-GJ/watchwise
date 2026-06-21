@@ -47,3 +47,14 @@ test("renders nothing when never seen and no items", () => {
   const { container } = render(<ExtensionInbox />);
   expect(container).toBeEmptyDOMElement();
 });
+
+test("saved item shows title, S·E, time and Undo", async () => {
+  addItem(saved());
+  render(<ExtensionInbox />);
+  expect(screen.getByText("Added by the extension")).toBeInTheDocument();
+  expect(screen.getByText("Severance")).toBeInTheDocument();
+  expect(screen.getByText("S2 · E3")).toBeInTheDocument();
+  expect(screen.getByText("5 min ago")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+  expect(undoItem).toHaveBeenCalledWith("a", expect.objectContaining({ restoreEntry: shelf.restoreEntry, removeTitle: shelf.removeTitle }));
+});
