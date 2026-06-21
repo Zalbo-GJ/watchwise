@@ -98,3 +98,17 @@ test("Fix episode shows the picker and saves the pick", async () => {
   });
   expect(fixEpisode).toHaveBeenCalledWith("a", { season: 1, episode: 9 }, expect.objectContaining({ restoreEntry: shelf.restoreEntry }));
 });
+
+test("unmatched item can be searched, picked or dismissed", async () => {
+  const found = { mediaType: "tv", id: 5, title: "Found", posterPath: null };
+  searchMulti.mockResolvedValue([found]);
+  addItem({ id: "u", detection: detection(), state: "unmatched", at: Date.now() });
+  render(<ExtensionInbox />);
+  expect(screen.getByText("Couldn't find this one")).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText("Find the right title"), "Found{enter}");
+  expect(searchMulti).toHaveBeenCalledWith("Found");
+  await userEvent.click(await screen.findByRole("button", { name: "This one" }));
+  expect(confirmMatch).toHaveBeenCalledWith("u", found, expect.any(Object));
+  await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  expect(readInbox().items.find((i) => i.id === "u").state).toBe("dismissed");
+});
