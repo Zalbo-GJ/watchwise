@@ -42,3 +42,16 @@ test("unconfirmed detection is skipped", async () => {
   expect(matchDetection).not.toHaveBeenCalled();
   expect(shelf.restoreEntry).not.toHaveBeenCalled();
 });
+
+test("sure episode with no entry saves a watching entry and records before:null", async () => {
+  sureEp();
+  expect(await applyDetection(ep(), shelf)).toEqual({ result: "saved" });
+  const expected = {
+    mediaType: "tv", tmdbId: 7, title: "Show", posterPath: "/p.jpg", status: "watching",
+    rating: null, watchedAt: null, progress: { season: 1, episode: 2 },
+  };
+  expect(shelf.restoreEntry).toHaveBeenCalledWith(expected);
+  const it = item("d1");
+  expect(it).toMatchObject({ state: "saved", titleKey: "tv_7", before: null, saved: expected });
+  expect(it.title).toEqual(show);
+});
