@@ -1,0 +1,49 @@
+import { render, screen, within, waitFor, act } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import ExtensionInbox from "./ExtensionInbox";
+import { addItem, markSeen, readInbox, _reset } from "./inboxStore";
+import { confirmMatch, fixEpisode, undoItem } from "./apply";
+import { useShelf } from "../shelf/ShelfContext";
+import { getDetails, searchMulti } from "../api/tmdb";
+
+jest.mock("../shelf/ShelfContext", () => ({ useShelf: jest.fn() }));
+jest.mock("../shelf/useGuard", () => ({
+  useGuard: () => ({ guard: (fn) => fn(), note: "", askSignIn: jest.fn() }),
+}));
+jest.mock("./apply", () => ({ confirmMatch: jest.fn(), fixEpisode: jest.fn(), undoItem: jest.fn() }));
+jest.mock("../api/tmdb", () => ({
+  titleKey: (t) => `${t.mediaType}_${t.id}`,
+  img: (p, s) => (p ? `https://img/${s}${p}` : null),
+  searchMulti: jest.fn(),
+  getDetails: jest.fn(),
+}));
+
+const show = { mediaType: "tv", id: 7, title: "Severance", posterPath: "/p.jpg" };
+const detection = (over = {}) => ({ id: "d", site: "netflix", kind: "episode", show: "Severance", season: 2, episode: 3, ...over });
+const saved = (over = {}) => ({
+  id: "a", detection: detection(), state: "saved", titleKey: "tv_7", title: show,
+  saved: { status: "watching", progress: { season: 2, episode: 3 } }, before: null, at: Date.now() - 5 * 60000, ...over,
+});
+const entry = { status: "watching", progress: { season: 2, episode: 3 }, rating: null, watchedAt: null };
+const shelf = { restoreEntry: jest.fn(), removeTitle: jest.fn() };
+
+beforeEach(() => {
+  window.localStorage.clear();
+  _reset();
+  shelf.entries = new Map([["tv_7", entry]]);
+  useShelf.mockReturnValue(shelf);
+  undoItem.mockResolvedValue({ ok: true });
+  confirmMatch.mockResolvedValue({ result: "saved" });
+  fixEpisode.mockResolvedValue({ result: "saved" });
+  searchMulti.mockResolvedValue([]);
+  getDetails.mockResolvedValue({
+    status: "Returning Series",
+    seasons: [{ season_number: 1, episode_count: 10 }, { season_number: 2, episode_count: 10 }],
+    last_episode_to_air: { season_number: 2, episode_number: 10 },
+  });
+});
+
+test("renders nothing when never seen and no items", () => {
+  const { container } = render(<ExtensionInbox />);
+  expect(container).toBeEmptyDOMElement();
+});
