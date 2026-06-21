@@ -86,4 +86,105 @@ function Search({ mediaType, onPick }) {
   );
 }
 
+function FixEpisode({ item, onPick }) {
+  const [details, setDetails] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getDetails("tv", item.title.id)
+      .then((d) => live && setDetails(d))
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [item.title.id]);
+  if (failed) return <p className="tracker-progress">Couldn't load episodes</p>;
+  if (!details) return <p className="tracker-progress">Loading…</p>;
+  return <EpisodePicker progress={item.saved && item.saved.progress} details={details} onPick={onPick} />;
+}
+
+function Row({ item, entry, shelfApi }) {
+  const { guard } = useGuard();
+  const [fixing, setFixing] = useState(false);
+  const d = item.detection;
+  const name = (item.title && item.title.title) || d.show;
+  const isEpisode = d.kind === "episode";
+  const pick = (title) => guard(() => confirmMatch(item.id, title, shelfApi));
+  const dismiss = () => updateItem(item.id, { state: "dismissed" });
+
+  let body = null;
+  if (item.state === "saved") {
+    const can = canUndo(item, entry);
+    body = (
+      <>
+        <div className="tracker-row">
+          <button
+            type="button"
+            className="tracker-btn"
+            disabled={!can.ok}
+            onClick={() => guard(() => undoItem(item.id, shelfApi))}
+          >
+            Undo
+          </button>
+          {isEpisode && item.title && (
+            <button type="button" className="tracker-btn" onClick={() => setFixing((f) => !f)}>
+              Fix episode
+            </button>
+          )}
+          {!can.ok && can.reason && <small className="ext-inbox-hint">{HINTS[can.reason]}</small>}
+        </div>
+        {fixing && (
+          <FixEpisode
+            item={item}
+            onPick={(target) =>
+              guard(async () => {
+                await fixEpisode(item.id, target, shelfApi);
+                setFixing(false);
+              })
+            }
+          />
+        )}
+      </>
+    );
+  } else if (item.state === "ambiguous") {
+    body = (
+      <>
+        <p className="ext-inbox-q">Is this the right show?</p>
+        <ul className="ext-inbox-cands">
+          {(item.candidates || []).map((t) => (
+            <Candidate key={`${t.mediaType}_${t.id}`} title={t} onPick={pick} />
+          ))}
+        </ul>
+        <button type="button" className="tracker-btn" onClick={dismiss}>Dismiss</button>
+      </>
+    );
+  } else if (item.state === "unmatched") {
+    body = (
+      <>
+        <p className="ext-inbox-q">Couldn't find this one</p>
+        <Search mediaType={typeFor(d)} onPick={pick} />
+        <button type="button" className="tracker-btn" onClick={dismiss}>Dismiss</button>
+      </>
+    );
+  } else if (item.state === "undone") {
+    body = <small className="ext-inbox-hint">Undone</small>;
+  }
+
+  return (
+    <li className="ext-inbox-row">
+      {item.state === "saved" || item.state === "undone" ? <Poster title={item.title} /> : null}
+      <div className="ext-inbox-main">
+        <div className="ext-inbox-line">
+          <strong className="ext-inbox-name">{name}</strong>
+          {isEpisode && d.season != null && (
+            <span className="tracker-progress">S{d.season} · E{d.episode}</span>
+          )}
+          <small className="ext-inbox-time">{timeAgo(item.at)}</small>
+        </div>
+        {body}
+      </div>
+    </li>
+  );
+}
+
 export default ExtensionInbox;
