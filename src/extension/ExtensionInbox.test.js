@@ -58,3 +58,11 @@ test("saved item shows title, S·E, time and Undo", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Undo" }));
   expect(undoItem).toHaveBeenCalledWith("a", expect.objectContaining({ restoreEntry: shelf.restoreEntry, removeTitle: shelf.removeTitle }));
 });
+
+test("older saved item for the same title has a disabled Undo with a hint", () => {
+  addItem(saved({ id: "old", at: Date.now() - 3600000 }));
+  addItem(saved({ id: "new", at: Date.now() - 60000 }));
+  render(<ExtensionInbox />);
+  expect(screen.getByText("Only the latest can be undone")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "Undo" })[1]).toBeDisabled();
+});
