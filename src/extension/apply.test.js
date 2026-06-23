@@ -73,3 +73,11 @@ test("final episode of an ended show becomes watched with watchedAt", async () =
   expect(saved.status).toBe("watched");
   expect(saved.watchedAt).toEqual(new Date("2026-11-20T10:00:00Z"));
 });
+
+test("episode at or before current progress is skipped without inbox item", async () => {
+  sureEp();
+  shelf.entries.set("tv_7", entry());
+  expect(await applyDetection(ep(), shelf)).toEqual({ result: "skipped" });
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+  expect(item("d1")).toBeUndefined();
+});
