@@ -149,3 +149,15 @@ test("confirmMatch dismisses the item when there is nothing to save", async () =
   expect(shelf.restoreEntry).not.toHaveBeenCalled();
   expect(item("d1").state).toBe("dismissed");
 });
+
+test("fixEpisode writes even when behind progress and updates saved", async () => {
+  sureEp();
+  await applyDetection(ep({ season: 3, episode: 6 }), shelf);
+  shelf.entries.set("tv_7", shelf.restoreEntry.mock.calls[0][0]);
+  shelf.restoreEntry.mockClear();
+  expect(await fixEpisode("d1", { season: 1, episode: 9 }, shelf)).toEqual({ result: "saved" });
+  const fixed = shelf.restoreEntry.mock.calls[0][0];
+  expect(fixed.progress).toEqual({ season: 1, episode: 9 });
+  expect(fixed.status).toBe("watching");
+  expect(item("d1").saved).toEqual(fixed);
+});
