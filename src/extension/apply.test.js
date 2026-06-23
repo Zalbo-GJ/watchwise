@@ -81,3 +81,10 @@ test("episode at or before current progress is skipped without inbox item", asyn
   expect(shelf.restoreEntry).not.toHaveBeenCalled();
   expect(item("d1")).toBeUndefined();
 });
+
+test("watched entry is skipped", async () => {
+  sureEp();
+  shelf.entries.set("tv_7", entry({ status: "watched", progress: { season: 1, episode: 1 } }));
+  expect(await applyDetection(ep(), shelf)).toEqual({ result: "skipped" });
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+});
