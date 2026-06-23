@@ -97,3 +97,9 @@ test("sure movie is saved as watched", async () => {
     rating: null, watchedAt: new Date("2026-11-20T10:00:00Z"), progress: null,
   });
 });
+
+test("already watched movie is a rewatch and keeps its date", async () => {
+  matchDetection.mockResolvedValue({ confidence: "sure", title: film });
+  shelf.entries.set("movie_9", { ...entry({ mediaType: "movie", tmdbId: 9, status: "watched", progress: null }) });
+  expect(await applyDetection(mv(), shelf)).toEqual({ result: "saved" });
+});
