@@ -203,3 +203,14 @@ test("undo works for a snapshot that went through JSON (string watchedAt)", asyn
   expect(await undoItem("d1", shelf)).toEqual({ ok: true });
   expect(shelf.restoreEntry).toHaveBeenLastCalledWith(JSON.parse(JSON.stringify(before)));
 });
+
+test("fixEpisode back to watching clears watchedAt", async () => {
+  const ended = { status: "Ended", last_episode_to_air: { season_number: 1, episode_number: 2 } };
+  matchDetection.mockResolvedValue({ confidence: "sure", title: show, details: ended });
+  await applyDetection(ep(), shelf);
+  shelf.entries.set("tv_7", shelf.restoreEntry.mock.calls[0][0]);
+  getDetails.mockResolvedValue(ended);
+  await fixEpisode("d1", { season: 1, episode: 1 }, shelf);
+  const fixed = shelf.restoreEntry.mock.calls[1][0];
+  expect(fixed).toMatchObject({ status: "watching", watchedAt: null });
+});
