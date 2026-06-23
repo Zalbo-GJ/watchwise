@@ -182,3 +182,12 @@ test("undoItem restores the previous entry", async () => {
   expect(shelf.restoreEntry).toHaveBeenCalledWith(before);
   expect(shelf.removeTitle).not.toHaveBeenCalled();
 });
+
+test("undoItem refuses when the entry changed since", async () => {
+  sureEp();
+  await applyDetection(ep(), shelf);
+  shelf.entries.set("tv_7", { ...item("d1").saved, rating: 5 });
+  expect(await undoItem("d1", shelf)).toEqual({ ok: false, reason: "changed" });
+  expect(shelf.removeTitle).not.toHaveBeenCalled();
+  expect(item("d1").state).toBe("saved");
+});
