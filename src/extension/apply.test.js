@@ -103,3 +103,10 @@ test("already watched movie is a rewatch and keeps its date", async () => {
   shelf.entries.set("movie_9", { ...entry({ mediaType: "movie", tmdbId: 9, status: "watched", progress: null }) });
   expect(await applyDetection(mv(), shelf)).toEqual({ result: "saved" });
 });
+
+test("ambiguous records candidates and saves nothing", async () => {
+  matchDetection.mockResolvedValue({ confidence: "ambiguous", candidates: [show, film] });
+  expect(await applyDetection(ep(), shelf)).toEqual({ result: "ambiguous" });
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+  expect(item("d1")).toMatchObject({ state: "ambiguous", candidates: [show, film] });
+});
