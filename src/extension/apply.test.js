@@ -88,3 +88,12 @@ test("watched entry is skipped", async () => {
   expect(await applyDetection(ep(), shelf)).toEqual({ result: "skipped" });
   expect(shelf.restoreEntry).not.toHaveBeenCalled();
 });
+
+test("sure movie is saved as watched", async () => {
+  matchDetection.mockResolvedValue({ confidence: "sure", title: film });
+  expect(await applyDetection(mv(), shelf)).toEqual({ result: "saved" });
+  expect(shelf.restoreEntry).toHaveBeenCalledWith({
+    mediaType: "movie", tmdbId: 9, title: "Film", posterPath: null, status: "watched",
+    rating: null, watchedAt: new Date("2026-11-20T10:00:00Z"), progress: null,
+  });
+});
