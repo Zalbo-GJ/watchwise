@@ -170,3 +170,15 @@ test("undoItem with before null removes the title", async () => {
   expect(shelf.removeTitle).toHaveBeenCalledWith(show);
   expect(item("d1").state).toBe("undone");
 });
+
+test("undoItem restores the previous entry", async () => {
+  sureEp();
+  const before = entry({ progress: { season: 1, episode: 1 } });
+  shelf.entries.set("tv_7", before);
+  await applyDetection(ep(), shelf);
+  shelf.entries.set("tv_7", item("d1").saved);
+  shelf.restoreEntry.mockClear();
+  expect(await undoItem("d1", shelf)).toEqual({ ok: true });
+  expect(shelf.restoreEntry).toHaveBeenCalledWith(before);
+  expect(shelf.removeTitle).not.toHaveBeenCalled();
+});
