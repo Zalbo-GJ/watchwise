@@ -140,3 +140,12 @@ test("confirmMatch for a movie skips details", async () => {
   expect(getDetails).not.toHaveBeenCalled();
   expect(shelf.restoreEntry.mock.calls[0][0].status).toBe("watched");
 });
+
+test("confirmMatch dismisses the item when there is nothing to save", async () => {
+  matchDetection.mockResolvedValue({ confidence: "ambiguous", candidates: [show] });
+  await applyDetection(ep(), shelf);
+  shelf.entries.set("tv_7", entry());
+  expect(await confirmMatch("d1", show, shelf)).toEqual({ result: "skipped" });
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+  expect(item("d1").state).toBe("dismissed");
+});
