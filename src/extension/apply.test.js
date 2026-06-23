@@ -191,3 +191,15 @@ test("undoItem refuses when the entry changed since", async () => {
   expect(shelf.removeTitle).not.toHaveBeenCalled();
   expect(item("d1").state).toBe("saved");
 });
+
+test("undo works for a snapshot that went through JSON (string watchedAt)", async () => {
+  sureEp();
+  const before = entry({ progress: { season: 1, episode: 1 }, watchedAt: new Date("2026-01-01T00:00:00Z") });
+  shelf.entries.set("tv_7", before);
+  await applyDetection(ep(), shelf);
+  const stored = JSON.parse(JSON.stringify(item("d1")));
+  addItem(stored);
+  shelf.entries.set("tv_7", stored.saved);
+  expect(await undoItem("d1", shelf)).toEqual({ ok: true });
+  expect(shelf.restoreEntry).toHaveBeenLastCalledWith(JSON.parse(JSON.stringify(before)));
+});
