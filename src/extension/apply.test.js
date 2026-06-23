@@ -110,3 +110,9 @@ test("ambiguous records candidates and saves nothing", async () => {
   expect(shelf.restoreEntry).not.toHaveBeenCalled();
   expect(item("d1")).toMatchObject({ state: "ambiguous", candidates: [show, film] });
 });
+
+test("no match records an unmatched item", async () => {
+  matchDetection.mockResolvedValue({ confidence: "none" });
+  expect(await applyDetection(ep(), shelf)).toEqual({ result: "unmatched" });
+  expect(item("d1").state).toBe("unmatched");
+});
