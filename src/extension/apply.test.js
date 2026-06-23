@@ -122,3 +122,13 @@ test("a match error propagates and records nothing", async () => {
   await expect(applyDetection(ep(), shelf)).rejects.toThrow("net");
   expect(readInbox().items).toEqual([]);
 });
+
+test("confirmMatch stores the mapping and saves the item", async () => {
+  matchDetection.mockResolvedValue({ confidence: "ambiguous", candidates: [show] });
+  await applyDetection(ep(), shelf);
+  expect(await confirmMatch("d1", show, shelf)).toEqual({ result: "saved" });
+  expect(readInbox().mappings["netflix|episode|Show"]).toBe(7);
+  expect(getDetails).toHaveBeenCalledWith("tv", 7);
+  expect(shelf.restoreEntry).toHaveBeenCalledTimes(1);
+  expect(item("d1")).toMatchObject({ state: "saved", titleKey: "tv_7", before: null });
+});
