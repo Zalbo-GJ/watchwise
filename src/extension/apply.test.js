@@ -116,3 +116,9 @@ test("no match records an unmatched item", async () => {
   expect(await applyDetection(ep(), shelf)).toEqual({ result: "unmatched" });
   expect(item("d1").state).toBe("unmatched");
 });
+
+test("a match error propagates and records nothing", async () => {
+  matchDetection.mockRejectedValue(new Error("net"));
+  await expect(applyDetection(ep(), shelf)).rejects.toThrow("net");
+  expect(readInbox().items).toEqual([]);
+});
