@@ -132,3 +132,11 @@ test("confirmMatch stores the mapping and saves the item", async () => {
   expect(shelf.restoreEntry).toHaveBeenCalledTimes(1);
   expect(item("d1")).toMatchObject({ state: "saved", titleKey: "tv_7", before: null });
 });
+
+test("confirmMatch for a movie skips details", async () => {
+  matchDetection.mockResolvedValue({ confidence: "ambiguous", candidates: [film] });
+  await applyDetection(mv(), shelf);
+  await confirmMatch("m1", film, shelf);
+  expect(getDetails).not.toHaveBeenCalled();
+  expect(shelf.restoreEntry.mock.calls[0][0].status).toBe("watched");
+});
