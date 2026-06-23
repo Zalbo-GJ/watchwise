@@ -64,3 +64,12 @@ test("episode keeps rating and before snapshot of an existing entry", async () =
   expect(shelf.restoreEntry).toHaveBeenCalledWith({ ...e, progress: { season: 1, episode: 2 }, status: "watching" });
   expect(item("d1").before).toEqual(e);
 });
+
+test("final episode of an ended show becomes watched with watchedAt", async () => {
+  const ended = { status: "Ended", last_episode_to_air: { season_number: 1, episode_number: 2 } };
+  matchDetection.mockResolvedValue({ confidence: "sure", title: show, details: ended });
+  await applyDetection(ep(), shelf);
+  const saved = shelf.restoreEntry.mock.calls[0][0];
+  expect(saved.status).toBe("watched");
+  expect(saved.watchedAt).toEqual(new Date("2026-11-20T10:00:00Z"));
+});
