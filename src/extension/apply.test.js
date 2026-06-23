@@ -55,3 +55,12 @@ test("sure episode with no entry saves a watching entry and records before:null"
   expect(it).toMatchObject({ state: "saved", titleKey: "tv_7", before: null, saved: expected });
   expect(it.title).toEqual(show);
 });
+
+test("episode keeps rating and before snapshot of an existing entry", async () => {
+  sureEp();
+  const e = entry({ progress: { season: 1, episode: 1 } });
+  shelf.entries.set("tv_7", e);
+  await applyDetection(ep(), shelf);
+  expect(shelf.restoreEntry).toHaveBeenCalledWith({ ...e, progress: { season: 1, episode: 2 }, status: "watching" });
+  expect(item("d1").before).toEqual(e);
+});
