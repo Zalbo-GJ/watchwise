@@ -161,3 +161,12 @@ test("fixEpisode writes even when behind progress and updates saved", async () =
   expect(fixed.status).toBe("watching");
   expect(item("d1").saved).toEqual(fixed);
 });
+
+test("undoItem with before null removes the title", async () => {
+  sureEp();
+  await applyDetection(ep(), shelf);
+  shelf.entries.set("tv_7", item("d1").saved);
+  expect(await undoItem("d1", shelf)).toEqual({ ok: true });
+  expect(shelf.removeTitle).toHaveBeenCalledWith(show);
+  expect(item("d1").state).toBe("undone");
+});
