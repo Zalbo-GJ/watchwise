@@ -300,4 +300,12 @@ describe("want", () => {
     expect(item("w1")).toMatchObject({ state: "ambiguous" });
     expect(shelf.restoreEntry).not.toHaveBeenCalled();
   });
+
+  test("want by name for a tv kind matches as tv and saves a want entry", async () => {
+    matchDetection.mockResolvedValue({ confidence: "sure", title: show, details });
+    const d = want({ tmdbId: undefined, mediaType: undefined, kind: "episode", show: "Show" });
+    expect(await applyDetection(d, shelf)).toEqual({ result: "saved" });
+    expect(matchDetection.mock.calls[0][0]).toMatchObject({ kind: "episode" });
+    expect(shelf.restoreEntry.mock.calls[0][0]).toMatchObject({ mediaType: "tv", status: "want", progress: null });
+  });
 });
