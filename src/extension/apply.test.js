@@ -332,4 +332,14 @@ describe("rate", () => {
     expect(shelf.restoreEntry).toHaveBeenCalledWith(expect.objectContaining({ tmdbId: 9, rating: 4, status: "watched" }));
     expect(item("m1").saved.rating).toBe(4);
   });
+
+  test("rate on an ambiguous item is kept for later and applied on confirm", async () => {
+    matchDetection.mockResolvedValue({ confidence: "ambiguous", candidates: [film] });
+    await applyDetection(mv(), shelf);
+    expect(await applyDetection(rate(), shelf)).toEqual({ result: "ambiguous" });
+    expect(shelf.restoreEntry).not.toHaveBeenCalled();
+    expect(item("m1").rating).toBe(4);
+    await confirmMatch("m1", film, shelf);
+    expect(shelf.restoreEntry).toHaveBeenCalledWith(expect.objectContaining({ tmdbId: 9, rating: 4 }));
+  });
 });
