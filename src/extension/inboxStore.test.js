@@ -117,3 +117,17 @@ test("mappings, seen flag, persistence and subscribers", () => {
   expect(inbox.mappings).toEqual({ "show|x": 42 });
   expect(inbox.seen).toBe(true);
 });
+
+test("works when localStorage throws", () => {
+  const get = jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new Error("blocked");
+  });
+  const set = jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("blocked");
+  });
+  expect(readInbox().items).toEqual([]);
+  expect(markProcessed("z")).toBe(true);
+  expect(markProcessed("z")).toBe(false);
+  get.mockRestore();
+  set.mockRestore();
+});
