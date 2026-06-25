@@ -104,3 +104,16 @@ test("at most 10 saved items per titleKey; oldest dropped", () => {
   expect(ids).not.toContain("s0");
   expect(ids).toContain("s11");
 });
+
+test("mappings, seen flag, persistence and subscribers", () => {
+  const cb = jest.fn();
+  const off = subscribeInbox(cb);
+  setMapping("show|x", 42);
+  markSeen();
+  expect(cb).toHaveBeenCalled();
+  off();
+  _reset();
+  const inbox = readInbox();
+  expect(inbox.mappings).toEqual({ "show|x": 42 });
+  expect(inbox.seen).toBe(true);
+});
