@@ -233,3 +233,12 @@ test("confirmMatch ignores items that are already saved", async () => {
   expect(shelf.restoreEntry).not.toHaveBeenCalled();
   expect(readInbox().mappings).toEqual({});
 });
+
+test("confirmMatch refuses a TV pick for a movie detection", async () => {
+  matchDetection.mockResolvedValue({ confidence: "ambiguous", candidates: [film] });
+  await applyDetection(mv(), shelf);
+  expect(await confirmMatch("m1", show, shelf)).toEqual({ result: "skipped" });
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+  expect(readInbox().mappings["netflix|movie|Film"]).toBeUndefined();
+  expect(item("m1").state).toBe("ambiguous");
+});
