@@ -78,3 +78,85 @@ export function readInbox() {
   const d = prune(load());
   return { items: d.items, mappings: d.mappings, processed: d.processed, seen: !!d.seen };
 }
+
+export function addItem(item) {
+  const d = loadFresh();
+  persist({ ...d, items: [...d.items.filter((i) => i.id !== item.id), item] });
+}
+
+export function updateItem(id, partial) {
+  const d = loadFresh();
+  persist({ ...d, items: d.items.map((i) => (i.id === id ? { ...i, ...partial } : i)) });
+}
+
+export function setMapping(key, tmdbId) {
+  const d = loadFresh();
+  persist({ ...d, mappings: { ...d.mappings, [key]: tmdbId } });
+}
+
+export function markProcessed(id) {
+  const d = loadFresh();
+  if (d.processed.includes(id)) return false;
+  persist({ ...d, processed: [...d.processed, id].slice(-MAX_PROCESSED) });
+  return true;
+}
+
+// Release a claim made by markProcessed (e.g. when applying failed and the
+// extension should be able to retry the item).
+export function unmarkProcessed(id) {
+  const d = loadFresh();
+  if (!d.processed.includes(id)) return;
+  persist({ ...d, processed: d.processed.filter((p) => p !== id) });
+}
+
+export function markSeen() {
+  const d = loadFresh();
+  if (!d.seen) persist({ ...d, seen: true });
+}
+
+const time = (v) => (v ? new Date(v).getTime() : null);
+const same = (a, b) => (a ?? null) === (b ?? null);
+
+function differs(saved, cur) {
+  if (!cur) return true;
+  return (
+    !same(saved.status, cur.status) ||
+    !same(saved.progress?.season, cur.progress?.season) ||
+    !same(saved.progress?.episode, cur.progress?.episode) ||
+    !same(saved.rating, cur.rating) ||
+    time(saved.watchedAt) !== time(cur.watchedAt)
+  );
+}
+
+export function canUndo(item, currentEntry) {
+  if (item.state !== "saved") return { ok: false };
+  const newer = readInbox().items.some(
+    (i) => item.titleKey && i.id !== item.id && i.state === "saved" && i.titleKey === item.titleKey && i.at > item.at
+  );
+  if (newer) return { ok: false, reason: "older" };
+  if (item.saved && differs(item.saved, currentEntry)) return { ok: false, reason: "changed" };
+  return { ok: true };
+}
+
+export function subscribeInbox(cb) {
+  const fire = () => cb(readInbox());
+  const onStorage = (ev) => {
+    if (ev.key === STORAGE_KEY) {
+      memory = null;
+      fire();
+    }
+  };
+  listeners.add(fire);
+  window.addEventListener("storage", onStorage);
+  fire();
+  return () => {
+    listeners.delete(fire);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+// test helper
+export function _reset() {
+  memory = null;
+  listeners.clear();
+}
