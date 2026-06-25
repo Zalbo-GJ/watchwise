@@ -348,3 +348,13 @@ describe("rate", () => {
     expect(shelf.restoreEntry).not.toHaveBeenCalled();
   });
 });
+
+test("movie rewatch appends date", async () => {
+  matchDetection.mockResolvedValue({ confidence: "sure", title: film, details: null });
+  const w = "2026-11-20T20:00:00.000Z";
+  shelf.entries.set("movie_9", { mediaType: "movie", tmdbId: 9, title: "Film", posterPath: null, status: "watched", rating: 4, watchedAt: new Date("2026-01-01"), progress: null });
+  expect(await applyDetection(mv({ watchedAt: w }), shelf)).toEqual({ result: "saved" });
+  const saved = shelf.restoreEntry.mock.calls[0][0];
+  expect(saved.rewatches).toEqual([w]);
+  expect(saved.status).toBe("watched");
+});
