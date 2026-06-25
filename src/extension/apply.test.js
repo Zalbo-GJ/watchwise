@@ -292,4 +292,12 @@ describe("want", () => {
     expect(findByImdb).toHaveBeenCalledWith("tt1375666", "movie");
     expect(shelf.restoreEntry.mock.calls[0][0]).toMatchObject({ status: "want", tmdbId: 27205 });
   });
+
+  test("want by name falls back to matchDetection", async () => {
+    matchDetection.mockResolvedValue({ confidence: "ambiguous", candidates: [inception, film] });
+    const d = want({ tmdbId: undefined, mediaType: undefined });
+    expect(await applyDetection(d, shelf)).toEqual({ result: "ambiguous" });
+    expect(item("w1")).toMatchObject({ state: "ambiguous" });
+    expect(shelf.restoreEntry).not.toHaveBeenCalled();
+  });
 });
