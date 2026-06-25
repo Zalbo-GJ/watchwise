@@ -77,3 +77,14 @@ test("after the newest is undone the previous one becomes undoable", () => {
 test("non-saved items cannot be undone and carry no reason", () => {
   expect(canUndo({ id: "x", state: "undone", titleKey: "tv_7", saved: entry(), at: 1 }, entry())).toEqual({ ok: false });
 });
+
+test("watchedAt compares by time value across Date and string; null equals missing", () => {
+  const d = new Date("2026-01-02T03:04:05.000Z");
+  addItem({ id: "1", detection: {}, state: "saved", titleKey: "tv_7", saved: entry({ watchedAt: d }), at: Date.now() });
+  const item = readInbox().items[0];
+  expect(canUndo(item, entry({ watchedAt: new Date(d.getTime()) })).ok).toBe(true);
+  expect(canUndo(item, entry({ watchedAt: d.toISOString() })).ok).toBe(true);
+  expect(canUndo(item, entry({ watchedAt: new Date("2026-01-03") })).reason).toBe("changed");
+  const plain = { id: "p", state: "saved", titleKey: "tv_8", saved: entry({ rating: undefined, watchedAt: undefined }), at: 1 };
+  expect(canUndo(plain, entry({ rating: null, watchedAt: null })).ok).toBe(true);
+});
