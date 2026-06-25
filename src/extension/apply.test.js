@@ -369,3 +369,15 @@ test("tv rewatch only on last aired episode", async () => {
   expect(await applyDetection(ep({ id: "r2", season: 2, episode: 4 }), shelf)).toEqual({ result: "skipped" });
   expect(shelf.restoreEntry).not.toHaveBeenCalled();
 });
+
+test("undo of a rewatch restores before", async () => {
+  matchDetection.mockResolvedValue({ confidence: "sure", title: film, details: null });
+  const before = { mediaType: "movie", tmdbId: 9, title: "Film", posterPath: null, status: "watched", rating: 4, watchedAt: new Date("2026-01-01"), progress: null };
+  shelf.entries.set("movie_9", before);
+  await applyDetection(mv(), shelf);
+  shelf.entries.set("movie_9", item("m1").saved);
+  shelf.restoreEntry.mockClear();
+  expect(await undoItem("m1", shelf)).toEqual({ ok: true });
+  expect(shelf.restoreEntry).toHaveBeenCalledWith(before);
+  expect(before.rewatches).toBeUndefined();
+});
