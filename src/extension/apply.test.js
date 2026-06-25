@@ -342,4 +342,9 @@ describe("rate", () => {
     await confirmMatch("m1", film, shelf);
     expect(shelf.restoreEntry).toHaveBeenCalledWith(expect.objectContaining({ tmdbId: 9, rating: 4 }));
   });
+
+  test("rate for an unknown ref is skipped", async () => {
+    expect(await applyDetection(rate({ ref: "nope" }), shelf)).toEqual({ result: "skipped" });
+    expect(shelf.restoreEntry).not.toHaveBeenCalled();
+  });
 });
