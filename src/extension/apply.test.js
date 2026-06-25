@@ -266,4 +266,15 @@ describe("want", () => {
     confirmed: true, watchedAt: "2026-11-20T10:00:00Z", ...over,
   });
   const inception = { mediaType: "movie", id: 27205, title: "Inception", posterPath: "/i.jpg" };
+
+  test("want with tmdbId saves a want entry", async () => {
+    getDetails.mockResolvedValue({ id: 27205, title: "Inception", poster_path: "/i.jpg" });
+    expect(await applyDetection(want(), shelf)).toEqual({ result: "saved" });
+    expect(matchDetection).not.toHaveBeenCalled();
+    expect(shelf.restoreEntry).toHaveBeenCalledWith({
+      mediaType: "movie", tmdbId: 27205, title: "Inception", posterPath: "/i.jpg",
+      status: "want", rating: null, watchedAt: null, progress: null,
+    });
+    expect(item("w1")).toMatchObject({ state: "saved", titleKey: "movie_27205", before: null });
+  });
 });
