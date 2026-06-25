@@ -224,3 +224,12 @@ test("fixEpisode refuses an undone item", async () => {
   expect(await fixEpisode("d1", { season: 1, episode: 9 }, shelf)).toEqual({ result: "skipped" });
   expect(shelf.restoreEntry).not.toHaveBeenCalled();
 });
+
+test("confirmMatch ignores items that are already saved", async () => {
+  sureEp();
+  await applyDetection(ep(), shelf);
+  shelf.restoreEntry.mockClear();
+  expect(await confirmMatch("d1", show, shelf)).toEqual({ result: "skipped" });
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+  expect(readInbox().mappings).toEqual({});
+});
