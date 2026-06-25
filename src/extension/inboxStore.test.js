@@ -94,3 +94,13 @@ test("items older than 30 days are dropped on read", () => {
   addItem({ id: "new", detection: {}, state: "saved", titleKey: "tv_8", at: Date.now() });
   expect(readInbox().items.map((i) => i.id)).toEqual(["new"]);
 });
+
+test("at most 10 saved items per titleKey; oldest dropped", () => {
+  for (let i = 0; i < 12; i++) {
+    addItem({ id: `s${i}`, detection: {}, state: "saved", titleKey: "tv_7", at: Date.now() - (100 - i) });
+  }
+  const ids = readInbox().items.map((i) => i.id);
+  expect(ids).toHaveLength(10);
+  expect(ids).not.toContain("s0");
+  expect(ids).toContain("s11");
+});
