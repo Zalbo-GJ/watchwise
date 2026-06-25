@@ -308,4 +308,18 @@ describe("want", () => {
     expect(matchDetection.mock.calls[0][0]).toMatchObject({ kind: "episode" });
     expect(shelf.restoreEntry.mock.calls[0][0]).toMatchObject({ mediaType: "tv", status: "want", progress: null });
   });
+
+  test("confirming an ambiguous want saves a want entry, not watched", async () => {
+    matchDetection.mockResolvedValue({ confidence: "ambiguous", candidates: [film] });
+    await applyDetection(want({ tmdbId: undefined, mediaType: undefined, show: "Film" }), shelf);
+    expect(await confirmMatch("w1", film, shelf)).toEqual({ result: "saved" });
+    expect(shelf.restoreEntry.mock.calls[0][0]).toMatchObject({ status: "want", watchedAt: null });
+  });
+});
+
+describe("rate", () => {
+  const rate = (over = {}) => ({
+    id: "r1", action: "rate", ref: "m1", rating: 4, site: "netflix", kind: "movie", show: "Film",
+    confirmed: true, watchedAt: "2026-11-20T10:00:00Z", ...over,
+  });
 });
