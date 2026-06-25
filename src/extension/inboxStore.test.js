@@ -1,0 +1,36 @@
+import {
+  readInbox,
+  addItem,
+  updateItem,
+  setMapping,
+  markProcessed,
+  unmarkProcessed,
+  markSeen,
+  canUndo,
+  subscribeInbox,
+  _reset,
+} from "./inboxStore";
+
+const entry = (over = {}) => ({
+  mediaType: "tv",
+  tmdbId: 7,
+  title: "Show",
+  posterPath: null,
+  status: "watching",
+  rating: null,
+  watchedAt: null,
+  progress: { season: 1, episode: 2 },
+  ...over,
+});
+const DAY = 24 * 60 * 60 * 1000;
+
+beforeEach(() => {
+  window.localStorage.clear();
+  _reset();
+});
+
+test("markProcessed is true once, then false", () => {
+  expect(markProcessed("a")).toBe(true);
+  expect(markProcessed("a")).toBe(false);
+  expect(readInbox().processed).toEqual(["a"]);
+});
