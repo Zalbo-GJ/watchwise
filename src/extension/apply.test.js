@@ -358,3 +358,14 @@ test("movie rewatch appends date", async () => {
   expect(saved.rewatches).toEqual([w]);
   expect(saved.status).toBe("watched");
 });
+
+test("tv rewatch only on last aired episode", async () => {
+  sureEp();
+  const w = "2026-11-20T20:00:00.000Z";
+  shelf.entries.set("tv_7", entry({ status: "watched", watchedAt: new Date("2026-01-01"), progress: { season: 3, episode: 10 } }));
+  expect(await applyDetection(ep({ id: "r1", season: 3, episode: 10, watchedAt: w }), shelf)).toEqual({ result: "saved" });
+  expect(shelf.restoreEntry.mock.calls[0][0].rewatches).toEqual([w]);
+  shelf.restoreEntry.mockClear();
+  expect(await applyDetection(ep({ id: "r2", season: 2, episode: 4 }), shelf)).toEqual({ result: "skipped" });
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+});
