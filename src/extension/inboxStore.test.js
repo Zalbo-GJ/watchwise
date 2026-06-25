@@ -44,3 +44,10 @@ test("unmarkProcessed releases the id so it can be claimed again", () => {
   unmarkProcessed("missing");
   expect(readInbox().processed).toEqual(["b", "a"]);
 });
+
+test("processed keeps the last 200 ids", () => {
+  for (let i = 0; i < 205; i++) markProcessed(`id${i}`);
+  const { processed } = readInbox();
+  expect(processed).toHaveLength(200);
+  expect(processed[0]).toBe("id5");
+});
