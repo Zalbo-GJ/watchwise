@@ -64,3 +64,12 @@ test("only the newest saved item for a title can be undone", () => {
   expect(canUndo(newest, entry({ status: "watched" }))).toEqual({ ok: false, reason: "changed" });
   expect(canUndo(newest, undefined)).toEqual({ ok: false, reason: "changed" });
 });
+
+test("after the newest is undone the previous one becomes undoable", () => {
+  const saved = entry();
+  addItem({ id: "1", detection: {}, state: "saved", titleKey: "tv_7", saved, at: Date.now() - 1000 });
+  addItem({ id: "2", detection: {}, state: "saved", titleKey: "tv_7", saved, at: Date.now() });
+  updateItem("2", { state: "undone" });
+  const older = readInbox().items.find((i) => i.id === "1");
+  expect(canUndo(older, entry())).toEqual({ ok: true });
+});
