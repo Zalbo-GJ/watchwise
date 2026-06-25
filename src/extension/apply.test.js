@@ -214,3 +214,13 @@ test("fixEpisode back to watching clears watchedAt", async () => {
   const fixed = shelf.restoreEntry.mock.calls[1][0];
   expect(fixed).toMatchObject({ status: "watching", watchedAt: null });
 });
+
+test("fixEpisode refuses an undone item", async () => {
+  sureEp();
+  await applyDetection(ep(), shelf);
+  shelf.entries.set("tv_7", item("d1").saved);
+  await undoItem("d1", shelf);
+  shelf.restoreEntry.mockClear();
+  expect(await fixEpisode("d1", { season: 1, episode: 9 }, shelf)).toEqual({ result: "skipped" });
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+});
