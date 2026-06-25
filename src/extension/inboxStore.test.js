@@ -88,3 +88,9 @@ test("watchedAt compares by time value across Date and string; null equals missi
   const plain = { id: "p", state: "saved", titleKey: "tv_8", saved: entry({ rating: undefined, watchedAt: undefined }), at: 1 };
   expect(canUndo(plain, entry({ rating: null, watchedAt: null })).ok).toBe(true);
 });
+
+test("items older than 30 days are dropped on read", () => {
+  addItem({ id: "old", detection: {}, state: "saved", titleKey: "tv_7", at: Date.now() - 31 * DAY });
+  addItem({ id: "new", detection: {}, state: "saved", titleKey: "tv_8", at: Date.now() });
+  expect(readInbox().items.map((i) => i.id)).toEqual(["new"]);
+});
