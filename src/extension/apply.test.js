@@ -252,3 +252,18 @@ test("confirmMatch refuses a film pick for an episode detection", async () => {
   expect(readInbox().mappings["netflix|episode|Show"]).toBeUndefined();
   expect(item("d1").state).toBe("unmatched");
 });
+
+test("a tmdbId whose mediaType disagrees with kind is skipped with no side effects", async () => {
+  expect(await applyDetection(mv({ tmdbId: 7, mediaType: "tv" }), shelf)).toEqual({ result: "skipped" });
+  expect(matchDetection).not.toHaveBeenCalled();
+  expect(readInbox().items).toHaveLength(0);
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+});
+
+describe("want", () => {
+  const want = (over = {}) => ({
+    id: "w1", action: "want", site: "imdb", show: "Inception", tmdbId: 27205, mediaType: "movie",
+    confirmed: true, watchedAt: "2026-11-20T10:00:00Z", ...over,
+  });
+  const inception = { mediaType: "movie", id: 27205, title: "Inception", posterPath: "/i.jpg" };
+});
