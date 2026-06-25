@@ -51,3 +51,16 @@ test("processed keeps the last 200 ids", () => {
   expect(processed).toHaveLength(200);
   expect(processed[0]).toBe("id5");
 });
+
+test("only the newest saved item for a title can be undone", () => {
+  const saved = entry();
+  addItem({ id: "1", detection: {}, state: "saved", titleKey: "tv_7", saved, at: Date.now() - 1000 });
+  addItem({ id: "2", detection: {}, state: "saved", titleKey: "tv_7", saved, at: Date.now() });
+  const [older, newest] = readInbox().items.sort((a, b) => a.at - b.at);
+  expect(canUndo(older, saved)).toEqual({ ok: false, reason: "older" });
+  expect(canUndo(newest, entry())).toEqual({ ok: true });
+  expect(canUndo(newest, entry({ progress: { season: 1, episode: 3 } }))).toEqual({ ok: false, reason: "changed" });
+  expect(canUndo(newest, entry({ rating: 4 }))).toEqual({ ok: false, reason: "changed" });
+  expect(canUndo(newest, entry({ status: "watched" }))).toEqual({ ok: false, reason: "changed" });
+  expect(canUndo(newest, undefined)).toEqual({ ok: false, reason: "changed" });
+});
