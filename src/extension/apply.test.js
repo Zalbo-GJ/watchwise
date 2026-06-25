@@ -242,3 +242,13 @@ test("confirmMatch refuses a TV pick for a movie detection", async () => {
   expect(readInbox().mappings["netflix|movie|Film"]).toBeUndefined();
   expect(item("m1").state).toBe("ambiguous");
 });
+
+test("confirmMatch refuses a film pick for an episode detection", async () => {
+  matchDetection.mockResolvedValue({ confidence: "none" });
+  await applyDetection(ep(), shelf);
+  expect(await confirmMatch("d1", film, shelf)).toEqual({ result: "skipped" });
+  expect(getDetails).not.toHaveBeenCalled();
+  expect(shelf.restoreEntry).not.toHaveBeenCalled();
+  expect(readInbox().mappings["netflix|episode|Show"]).toBeUndefined();
+  expect(item("d1").state).toBe("unmatched");
+});
