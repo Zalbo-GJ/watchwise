@@ -277,4 +277,11 @@ describe("want", () => {
     });
     expect(item("w1")).toMatchObject({ state: "saved", titleKey: "movie_27205", before: null });
   });
+
+  test("want for an existing entry is skipped", async () => {
+    getDetails.mockResolvedValue({ id: 27205, title: "Inception" });
+    shelf.entries.set("movie_27205", entry({ mediaType: "movie", tmdbId: 27205, status: "watched", progress: null }));
+    expect(await applyDetection(want(), shelf)).toEqual({ result: "skipped" });
+    expect(shelf.restoreEntry).not.toHaveBeenCalled();
+  });
 });
