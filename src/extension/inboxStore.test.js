@@ -131,3 +131,24 @@ test("works when localStorage throws", () => {
   get.mockRestore();
   set.mockRestore();
 });
+
+test("a second tab's writes are seen and not clobbered by mutators", () => {
+  markProcessed("seed"); // this tab caches state
+  const stored = JSON.parse(window.localStorage.getItem("watchwise.extensionInbox.v1"));
+  window.localStorage.setItem(
+    "watchwise.extensionInbox.v1",
+    JSON.stringify({
+      ...stored,
+      processed: [...stored.processed, "x"],
+      items: [{ id: "other", detection: {}, state: "saved", titleKey: "tv_9", at: Date.now() }],
+      mappings: { k: 1 },
+    })
+  );
+  expect(markProcessed("x")).toBe(false);
+  setMapping("m", 2);
+  addItem({ id: "mine", detection: {}, state: "saved", titleKey: "tv_8", at: Date.now() });
+  const inbox = readInbox();
+  expect(inbox.items.map((i) => i.id).sort()).toEqual(["mine", "other"]);
+  expect(inbox.mappings).toEqual({ k: 1, m: 2 });
+  expect(inbox.processed).toEqual(["seed", "x"]);
+});
