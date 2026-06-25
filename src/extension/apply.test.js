@@ -381,3 +381,10 @@ test("undo of a rewatch restores before", async () => {
   expect(shelf.restoreEntry).toHaveBeenCalledWith(before);
   expect(before.rewatches).toBeUndefined();
 });
+
+test("movie rewatch with an invalid date falls back to now", async () => {
+  matchDetection.mockResolvedValue({ confidence: "sure", title: film, details: null });
+  shelf.entries.set("movie_9", { mediaType: "movie", tmdbId: 9, title: "Film", posterPath: null, status: "watched", rating: null, watchedAt: new Date("2026-01-01"), progress: null });
+  await applyDetection(mv({ watchedAt: "garbage" }), shelf);
+  expect(Number.isNaN(Date.parse(shelf.restoreEntry.mock.calls[0][0].rewatches[0]))).toBe(false);
+});
