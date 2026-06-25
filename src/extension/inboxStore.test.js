@@ -34,3 +34,13 @@ test("markProcessed is true once, then false", () => {
   expect(markProcessed("a")).toBe(false);
   expect(readInbox().processed).toEqual(["a"]);
 });
+
+test("unmarkProcessed releases the id so it can be claimed again", () => {
+  markProcessed("a");
+  markProcessed("b");
+  unmarkProcessed("a");
+  expect(readInbox().processed).toEqual(["b"]);
+  expect(markProcessed("a")).toBe(true);
+  unmarkProcessed("missing");
+  expect(readInbox().processed).toEqual(["b", "a"]);
+});
