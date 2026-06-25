@@ -284,4 +284,12 @@ describe("want", () => {
     expect(await applyDetection(want(), shelf)).toEqual({ result: "skipped" });
     expect(shelf.restoreEntry).not.toHaveBeenCalled();
   });
+
+  test("want by imdbId uses find", async () => {
+    findByImdb.mockResolvedValue(inception);
+    const d = want({ tmdbId: undefined, mediaType: undefined, imdbId: "tt1375666" });
+    expect(await applyDetection(d, shelf)).toEqual({ result: "saved" });
+    expect(findByImdb).toHaveBeenCalledWith("tt1375666", "movie");
+    expect(shelf.restoreEntry.mock.calls[0][0]).toMatchObject({ status: "want", tmdbId: 27205 });
+  });
 });
