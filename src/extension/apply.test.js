@@ -322,4 +322,14 @@ describe("rate", () => {
     id: "r1", action: "rate", ref: "m1", rating: 4, site: "netflix", kind: "movie", show: "Film",
     confirmed: true, watchedAt: "2026-11-20T10:00:00Z", ...over,
   });
+
+  test("rate sets rating on the saved entry", async () => {
+    matchDetection.mockResolvedValue({ confidence: "sure", title: film });
+    await applyDetection(mv(), shelf);
+    shelf.entries.set("movie_9", item("m1").saved);
+    shelf.restoreEntry.mockClear();
+    expect(await applyDetection(rate(), shelf)).toEqual({ result: "saved" });
+    expect(shelf.restoreEntry).toHaveBeenCalledWith(expect.objectContaining({ tmdbId: 9, rating: 4, status: "watched" }));
+    expect(item("m1").saved.rating).toBe(4);
+  });
 });
