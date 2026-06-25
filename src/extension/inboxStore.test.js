@@ -73,3 +73,7 @@ test("after the newest is undone the previous one becomes undoable", () => {
   const older = readInbox().items.find((i) => i.id === "1");
   expect(canUndo(older, entry())).toEqual({ ok: true });
 });
+
+test("non-saved items cannot be undone and carry no reason", () => {
+  expect(canUndo({ id: "x", state: "undone", titleKey: "tv_7", saved: entry(), at: 1 }, entry())).toEqual({ ok: false });
+});
