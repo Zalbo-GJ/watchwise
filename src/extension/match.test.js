@@ -1,0 +1,34 @@
+import { matchDetection, mappingKey, normalizeName } from "./match";
+import { searchTv, searchMovie, getDetails, normalizeTitle } from "../api/tmdb";
+import { airedInSeason } from "../shelf/progress";
+
+jest.mock("../api/tmdb", () => ({
+  searchTv: jest.fn(),
+  searchMovie: jest.fn(),
+  getDetails: jest.fn(),
+  normalizeTitle: jest.fn(),
+}));
+jest.mock("../shelf/progress", () => ({ airedInSeason: jest.fn() }));
+
+const tv = (id, title, year) => ({ mediaType: "tv", id, title, year });
+const movie = (id, title, year) => ({ mediaType: "movie", id, title, year });
+const ep = (over = {}) => ({
+  id: "x", site: "netflix", kind: "episode", show: "The Office",
+  year: null, season: 1, episode: 2, confirmed: true, watchedAt: 1, ...over,
+});
+
+beforeEach(() => {
+  searchTv.mockResolvedValue([]);
+  searchMovie.mockResolvedValue([]);
+  getDetails.mockResolvedValue({ id: 1 });
+  airedInSeason.mockReturnValue(10);
+  normalizeTitle.mockImplementation((raw, hint) => ({
+    mediaType: hint, id: raw.id, title: raw.name || raw.title, year: "2005",
+  }));
+});
+
+test("normalizeName and mappingKey", () => {
+  expect(normalizeName("The  Office!")).toBe("office");
+  expect(normalizeName("Mr. Robot")).toBe("mr robot");
+  expect(mappingKey(ep())).toBe("netflix|episode|office");
+});
