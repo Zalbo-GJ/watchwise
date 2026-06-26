@@ -163,3 +163,9 @@ test("corrupt stored shape falls back to defaults", () => {
   window.localStorage.setItem("watchwise.extensionInbox.v1", "null");
   expect(readInbox().items).toEqual([]);
 });
+
+test("items without a titleKey do not make each other 'older'", () => {
+  addItem({ id: "a", detection: {}, state: "saved", at: 1 });
+  addItem({ id: "b", detection: {}, state: "saved", at: 2 });
+  expect(canUndo({ id: "a", state: "saved", at: 1 }, undefined).reason).not.toBe("older");
+});
