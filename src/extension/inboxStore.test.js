@@ -152,3 +152,14 @@ test("a second tab's writes are seen and not clobbered by mutators", () => {
   expect(inbox.mappings).toEqual({ k: 1, m: 2 });
   expect(inbox.processed).toEqual(["seed", "x"]);
 });
+
+test("corrupt stored shape falls back to defaults", () => {
+  window.localStorage.setItem(
+    "watchwise.extensionInbox.v1",
+    JSON.stringify({ items: "nope", processed: 5, mappings: [1], seen: true })
+  );
+  expect(readInbox()).toEqual({ items: [], mappings: {}, processed: [], seen: true });
+  _reset();
+  window.localStorage.setItem("watchwise.extensionInbox.v1", "null");
+  expect(readInbox().items).toEqual([]);
+});
