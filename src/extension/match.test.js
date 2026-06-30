@@ -42,3 +42,9 @@ test("remembered mapping is sure without searching", async () => {
   expect(m.title.id).toBe(77);
   expect(m.details).toEqual({ id: 77, name: "Mapped" });
 });
+
+test("mapped show still checks aired episodes", async () => {
+  airedInSeason.mockReturnValue(1);
+  const m = await matchDetection(ep(), { "netflix|episode|office": 77 });
+  expect(m.confidence).toBe("none");
+});
