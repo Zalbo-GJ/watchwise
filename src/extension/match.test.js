@@ -55,3 +55,11 @@ test("getDetails failure gives none", async () => {
   expect((await matchDetection(ep(), {})).confidence).toBe("none");
   expect((await matchDetection(ep(), { "netflix|episode|office": 5 })).confidence).toBe("none");
 });
+
+test("one exact result is sure", async () => {
+  searchTv.mockResolvedValue([tv(1, "The Office", "2005"), tv(2, "Office Space", "1999")]);
+  const m = await matchDetection(ep(), {});
+  expect(m.confidence).toBe("sure");
+  expect(m.title.id).toBe(1);
+  expect(m.details).toEqual({ id: 1 });
+});
