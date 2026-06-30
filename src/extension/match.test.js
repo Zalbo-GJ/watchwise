@@ -48,3 +48,10 @@ test("mapped show still checks aired episodes", async () => {
   const m = await matchDetection(ep(), { "netflix|episode|office": 77 });
   expect(m.confidence).toBe("none");
 });
+
+test("getDetails failure gives none", async () => {
+  searchTv.mockResolvedValue([tv(1, "The Office", "2005")]);
+  getDetails.mockRejectedValue(new Error("boom"));
+  expect((await matchDetection(ep(), {})).confidence).toBe("none");
+  expect((await matchDetection(ep(), { "netflix|episode|office": 5 })).confidence).toBe("none");
+});
