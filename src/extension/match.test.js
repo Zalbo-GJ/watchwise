@@ -32,3 +32,13 @@ test("normalizeName and mappingKey", () => {
   expect(normalizeName("Mr. Robot")).toBe("mr robot");
   expect(mappingKey(ep())).toBe("netflix|episode|office");
 });
+
+test("remembered mapping is sure without searching", async () => {
+  getDetails.mockResolvedValue({ id: 77, name: "Mapped" });
+  const m = await matchDetection(ep(), { "netflix|episode|office": 77 });
+  expect(searchTv).not.toHaveBeenCalled();
+  expect(getDetails).toHaveBeenCalledWith("tv", 77);
+  expect(m.confidence).toBe("sure");
+  expect(m.title.id).toBe(77);
+  expect(m.details).toEqual({ id: 77, name: "Mapped" });
+});
