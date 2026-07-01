@@ -86,3 +86,7 @@ test("fuzzy-only results are ambiguous", async () => {
   const m = await matchDetection(ep({ show: "Breaking Badd" }), {});
   expect(m).toEqual({ confidence: "ambiguous", candidates: [r] });
 });
+
+test("no results is none", async () => {
+  expect(await matchDetection(ep(), {})).toEqual({ confidence: "none" });
+});
