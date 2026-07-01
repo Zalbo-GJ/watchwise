@@ -90,3 +90,10 @@ test("fuzzy-only results are ambiguous", async () => {
 test("no results is none", async () => {
   expect(await matchDetection(ep(), {})).toEqual({ confidence: "none" });
 });
+
+test("sure match with no aired episodes in season is none", async () => {
+  searchTv.mockResolvedValue([tv(1, "The Office", "2005")]);
+  airedInSeason.mockReturnValue(0);
+  expect((await matchDetection(ep({ season: 3, episode: 1 }), {})).confidence).toBe("none");
+  expect(airedInSeason).toHaveBeenCalledWith({ id: 1 }, 3);
+});
