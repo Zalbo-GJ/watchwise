@@ -104,3 +104,13 @@ test("episode beyond aired count is none", async () => {
   expect((await matchDetection(ep({ episode: 6 }), {})).confidence).toBe("none");
   expect((await matchDetection(ep({ episode: 5 }), {})).confidence).toBe("sure");
 });
+
+test("movies use searchMovie, same rules, no season check", async () => {
+  searchMovie.mockResolvedValue([movie(9, "Heat", "1995")]);
+  const m = await matchDetection(ep({ kind: "movie", show: "Heat", year: 1995, season: undefined, episode: undefined }), {});
+  expect(searchMovie).toHaveBeenCalledWith("Heat", 1995);
+  expect(searchTv).not.toHaveBeenCalled();
+  expect(getDetails).not.toHaveBeenCalled();
+  expect(airedInSeason).not.toHaveBeenCalled();
+  expect(m).toEqual({ confidence: "sure", title: movie(9, "Heat", "1995") });
+});
