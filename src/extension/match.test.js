@@ -71,3 +71,11 @@ test("two exact results without year are ambiguous", async () => {
   const m = await matchDetection(ep(), {});
   expect(m).toEqual({ confidence: "ambiguous", candidates: [a, b] });
 });
+
+test("year picks one of two exact results (+-1)", async () => {
+  searchTv.mockResolvedValue([tv(1, "The Office", "2001"), tv(2, "The Office", "2005")]);
+  const m = await matchDetection(ep({ year: 2006 }), {});
+  expect(searchTv).toHaveBeenCalledWith("The Office", 2006);
+  expect(m.confidence).toBe("sure");
+  expect(m.title.id).toBe(2);
+});
