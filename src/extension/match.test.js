@@ -97,3 +97,10 @@ test("sure match with no aired episodes in season is none", async () => {
   expect((await matchDetection(ep({ season: 3, episode: 1 }), {})).confidence).toBe("none");
   expect(airedInSeason).toHaveBeenCalledWith({ id: 1 }, 3);
 });
+
+test("episode beyond aired count is none", async () => {
+  searchTv.mockResolvedValue([tv(1, "The Office", "2005")]);
+  airedInSeason.mockReturnValue(5);
+  expect((await matchDetection(ep({ episode: 6 }), {})).confidence).toBe("none");
+  expect((await matchDetection(ep({ episode: 5 }), {})).confidence).toBe("sure");
+});
