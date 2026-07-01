@@ -79,3 +79,10 @@ test("year picks one of two exact results (+-1)", async () => {
   expect(m.confidence).toBe("sure");
   expect(m.title.id).toBe(2);
 });
+
+test("fuzzy-only results are ambiguous", async () => {
+  const r = tv(1, "Breaking Bad: El Camino", "2019");
+  searchTv.mockResolvedValue([r]);
+  const m = await matchDetection(ep({ show: "Breaking Badd" }), {});
+  expect(m).toEqual({ confidence: "ambiguous", candidates: [r] });
+});
