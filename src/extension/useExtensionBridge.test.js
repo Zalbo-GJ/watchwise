@@ -1,0 +1,65 @@
+import { render, act } from "@testing-library/react";
+import { useExtensionBridge } from "./useExtensionBridge";
+import { applyDetection } from "./apply";
+import { readInbox, markProcessed, _reset } from "./inboxStore";
+import { useAuth } from "../auth/AuthContext";
+import { searchMulti, getDetails, tmdbGet } from "../api/tmdb";
+import { airedSeasons, airedInSeason } from "../shelf/progress";
+import { useShelf } from "../shelf/ShelfContext";
+
+jest.mock("./apply", () => ({ applyDetection: jest.fn() }));
+jest.mock("../auth/AuthContext", () => ({ useAuth: jest.fn() }));
+jest.mock("../shelf/ShelfContext", () => ({ useShelf: jest.fn() }));
+
+jest.mock("../api/tmdb", () => ({ searchMulti: jest.fn(), getDetails: jest.fn(), tmdbGet: jest.fn() }));
+jest.mock("../shelf/progress", () => ({ airedSeasons: jest.fn(), airedInSeason: jest.fn() }));
+
+function Probe() {
+  useExtensionBridge();
+  return null;
+}
+
+let posted;
+let postSpy;
+
+const send = (data, overrides = {}) =>
+  act(async () => {
+    window.dispatchEvent(
+      new MessageEvent("message", { data, origin: window.location.origin, source: window, ...overrides })
+    );
+  });
+const queue = (...ids) =>
+  send({ source: "watchwise-ext", type: "queue", items: ids.map((id) => ({ id, kind: "episode", show: "S" })) });
+const acks = () => posted.filter((m) => m.type === "ack");
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
+beforeEach(() => {
+  window.localStorage.clear();
+  _reset();
+  posted = [];
+  useAuth.mockReturnValue({ user: null, loading: false });
+  useShelf.mockReturnValue({ ready: true, entries: {}, restoreEntry: jest.fn() });
+  applyDetection.mockResolvedValue({ result: "saved" });
+  postSpy = jest.spyOn(window, "postMessage").mockImplementation((msg) => {
+    posted.push(msg);
+  });
+});
+
+afterEach(() => postSpy.mockRestore());
+
+test("holds items while auth is loading, then applies and acks", async () => {
+  useAuth.mockReturnValue({ user: null, loading: true });
+  const { rerender } = render(<Probe />);
+  await queue("a");
+  expect(applyDetection).not.toHaveBeenCalled();
+  expect(acks()).toHaveLength(0);
+  expect(posted.filter((m) => m.type === "ready")).toHaveLength(0);
+
+  useAuth.mockReturnValue({ user: null, loading: false });
+  rerender(<Probe />);
+  await flush();
+  expect(applyDetection).toHaveBeenCalledTimes(1);
+  expect(acks()).toEqual([{ source: "watchwise-app", type: "ack", id: "a", result: "saved" }]);
+  expect(postSpy).toHaveBeenCalledWith(expect.anything(), window.location.origin);
+  expect(posted.filter((m) => m.type === "ready")).toHaveLength(1);
+});
