@@ -114,3 +114,10 @@ test("movies use searchMovie, same rules, no season check", async () => {
   expect(airedInSeason).not.toHaveBeenCalled();
   expect(m).toEqual({ confidence: "sure", title: movie(9, "Heat", "1995") });
 });
+
+test("movie ambiguous with two exact results", async () => {
+  searchMovie.mockResolvedValue([movie(1, "Heat", "1995"), movie(2, "Heat", "1986")]);
+  const m = await matchDetection(ep({ kind: "movie", show: "Heat" }), {});
+  expect(m.confidence).toBe("ambiguous");
+  expect(m.candidates).toHaveLength(2);
+});
