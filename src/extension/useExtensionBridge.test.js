@@ -74,3 +74,14 @@ test("holds items while the shelf is not ready", async () => {
   await flush();
   expect(applyDetection).toHaveBeenCalledTimes(1);
 });
+
+test("ignores other source tags and other origins", async () => {
+  render(<Probe />);
+  const items = [{ id: "x" }];
+  await send({ source: "someone-else", type: "queue", items });
+  await send({ source: "watchwise-ext", type: "queue", items }, { origin: "https://evil.example" });
+  await send({ source: "watchwise-ext", type: "queue", items }, { source: null });
+  await flush();
+  expect(applyDetection).not.toHaveBeenCalled();
+  expect(acks()).toHaveLength(0);
+});
