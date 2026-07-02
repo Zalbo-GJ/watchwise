@@ -121,3 +121,10 @@ test("movie ambiguous with two exact results", async () => {
   expect(m.confidence).toBe("ambiguous");
   expect(m.candidates).toHaveLength(2);
 });
+
+test("matches by tmdbId without searching", async () => {
+  const res = await matchDetection(ep({ tmdbId: 1396, mediaType: "tv", season: 2, episode: 3 }));
+  expect(res.confidence).toBe("sure");
+  expect(searchTv).not.toHaveBeenCalled();
+  expect(getDetails).toHaveBeenCalledWith("tv", 1396);
+});
