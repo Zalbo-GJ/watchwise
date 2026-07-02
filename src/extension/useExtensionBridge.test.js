@@ -63,3 +63,14 @@ test("holds items while auth is loading, then applies and acks", async () => {
   expect(postSpy).toHaveBeenCalledWith(expect.anything(), window.location.origin);
   expect(posted.filter((m) => m.type === "ready")).toHaveLength(1);
 });
+
+test("holds items while the shelf is not ready", async () => {
+  useShelf.mockReturnValue({ ready: false, entries: {}, restoreEntry: jest.fn() });
+  const { rerender } = render(<Probe />);
+  await queue("a");
+  expect(applyDetection).not.toHaveBeenCalled();
+  useShelf.mockReturnValue({ ready: true, entries: {}, restoreEntry: jest.fn() });
+  rerender(<Probe />);
+  await flush();
+  expect(applyDetection).toHaveBeenCalledTimes(1);
+});
