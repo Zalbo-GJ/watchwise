@@ -128,3 +128,9 @@ test("matches by tmdbId without searching", async () => {
   expect(searchTv).not.toHaveBeenCalled();
   expect(getDetails).toHaveBeenCalledWith("tv", 1396);
 });
+
+test("tmdbId whose mediaType disagrees with kind is none", async () => {
+  const res = await matchDetection(ep({ kind: "movie", tmdbId: 1396, mediaType: "tv" }));
+  expect(res).toEqual({ confidence: "none" });
+  expect(searchMovie).not.toHaveBeenCalled();
+});
