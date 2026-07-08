@@ -102,3 +102,18 @@ test("same id delivered twice in one tab is applied once; later redelivery acks 
   expect(applyDetection).toHaveBeenCalledTimes(1);
   expect(acks()[1]).toEqual({ source: "watchwise-app", type: "ack", id: "a", result: "duplicate" });
 });
+
+test("two tabs sharing storage: only one applies, the other acks duplicate", async () => {
+  let release;
+  applyDetection.mockImplementationOnce(() => new Promise((r) => (release = r)));
+  render(<Probe />);
+  render(<Probe />);
+  await queue("a");
+  // the second instance claimed nothing: the first holds the claim while applying
+  expect(applyDetection).toHaveBeenCalledTimes(1);
+  expect(acks()).toEqual([{ source: "watchwise-app", type: "ack", id: "a", result: "duplicate" }]);
+  await act(async () => release({ result: "saved" }));
+  await flush();
+  expect(applyDetection).toHaveBeenCalledTimes(1);
+  expect(acks().map((m) => m.result).sort()).toEqual(["duplicate", "saved"]);
+});
