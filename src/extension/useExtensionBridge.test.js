@@ -85,3 +85,20 @@ test("ignores other source tags and other origins", async () => {
   expect(applyDetection).not.toHaveBeenCalled();
   expect(acks()).toHaveLength(0);
 });
+
+test("same id delivered twice in one tab is applied once; later redelivery acks duplicate", async () => {
+  let release;
+  applyDetection.mockImplementationOnce(() => new Promise((r) => (release = r)));
+  render(<Probe />);
+  await queue("a");
+  await queue("a");
+  await act(async () => release({ result: "saved" }));
+  await flush();
+  expect(applyDetection).toHaveBeenCalledTimes(1);
+  expect(acks()).toHaveLength(1);
+
+  await queue("a");
+  await flush();
+  expect(applyDetection).toHaveBeenCalledTimes(1);
+  expect(acks()[1]).toEqual({ source: "watchwise-app", type: "ack", id: "a", result: "duplicate" });
+});
