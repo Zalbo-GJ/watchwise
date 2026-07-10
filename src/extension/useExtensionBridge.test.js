@@ -177,3 +177,12 @@ test("an id already processed elsewhere is acked duplicate without applying", as
   expect(applyDetection).not.toHaveBeenCalled();
   expect(acks()).toEqual([{ source: "watchwise-app", type: "ack", id: "a", result: "duplicate" }]);
 });
+
+test("hello marks the inbox seen and is answered with ready", async () => {
+  render(<Probe />);
+  await flush();
+  posted.length = 0;
+  await send({ source: "watchwise-ext", type: "hello", version: "1" });
+  expect(readInbox().seen).toBe(true);
+  expect(posted).toEqual([{ source: "watchwise-app", type: "ready" }]);
+});
