@@ -149,3 +149,22 @@ test("items are applied one at a time, in order", async () => {
   expect(applyDetection.mock.calls[1][0].id).toBe("b");
   expect(acks().map((m) => [m.id, m.result])).toEqual([["a", "saved"], ["b", "skipped"]]);
 });
+
+test("a rejected apply is not acked or marked processed, and the next item still runs", async () => {
+  const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  applyDetection.mockRejectedValueOnce(new Error("tmdb down"));
+  applyDetection.mockResolvedValueOnce({ result: "saved" });
+  render(<Probe />);
+  await queue("a", "b");
+  await flush();
+  expect(acks().map((m) => m.id)).toEqual(["b"]);
+  expect(readInbox().processed).toEqual(["b"]);
+  expect(warn).toHaveBeenCalled();
+  expect(readInbox().processed).not.toContain("a");
+  // the extension resends it next sync, so it must be retryable
+  applyDetection.mockResolvedValueOnce({ result: "saved" });
+  await queue("a");
+  await flush();
+  expect(acks().map((m) => m.id)).toEqual(["b", "a"]);
+  warn.mockRestore();
+});
