@@ -204,3 +204,14 @@ test("a queue message alone marks the extension as seen (hello can arrive before
   await queue("a");
   expect(readInbox().seen).toBe(true);
 });
+
+test("an empty queue message also marks seen", async () => {
+  render(<Probe />);
+  await send({ source: "watchwise-ext", type: "queue", items: [] });
+  expect(readInbox().seen).toBe(true);
+});
+
+describe("requests", () => {
+  const req = (o) => send({ source: "watchwise-ext", type: "request", reqId: 7, ...o });
+  const responses = () => posted.filter((m) => m.type === "response");
+});
