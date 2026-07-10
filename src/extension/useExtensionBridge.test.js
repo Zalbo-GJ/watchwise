@@ -197,3 +197,10 @@ test("hello before the shelf can save is not answered until it can", async () =>
   rerender(<Probe />);
   expect(posted.filter((m) => m.type === "ready")).toHaveLength(1);
 });
+
+test("a queue message alone marks the extension as seen (hello can arrive before React listens)", async () => {
+  render(<Probe />);
+  expect(readInbox().seen).toBe(false);
+  await queue("a");
+  expect(readInbox().seen).toBe(true);
+});
