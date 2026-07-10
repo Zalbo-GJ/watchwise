@@ -117,3 +117,20 @@ test("two tabs sharing storage: only one applies, the other acks duplicate", asy
   expect(applyDetection).toHaveBeenCalledTimes(1);
   expect(acks().map((m) => m.result).sort()).toEqual(["duplicate", "saved"]);
 });
+
+test("malformed items are acked skipped without applying; items without an id are ignored", async () => {
+  render(<Probe />);
+  await send({
+    source: "watchwise-ext",
+    type: "queue",
+    items: [
+      { id: "m1", kind: "episode", show: "  " },
+      { id: "m2", kind: "podcast", show: "S" },
+      { id: "m3", kind: "movie" },
+      { kind: "movie", show: "S" },
+    ],
+  });
+  await flush();
+  expect(applyDetection).not.toHaveBeenCalled();
+  expect(acks().map((m) => [m.id, m.result])).toEqual([["m1", "skipped"], ["m2", "skipped"], ["m3", "skipped"]]);
+});
