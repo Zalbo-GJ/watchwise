@@ -134,3 +134,18 @@ test("malformed items are acked skipped without applying; items without an id ar
   expect(applyDetection).not.toHaveBeenCalled();
   expect(acks().map((m) => [m.id, m.result])).toEqual([["m1", "skipped"], ["m2", "skipped"], ["m3", "skipped"]]);
 });
+
+test("items are applied one at a time, in order", async () => {
+  let release;
+  applyDetection.mockImplementationOnce(() => new Promise((r) => (release = r)));
+  applyDetection.mockResolvedValue({ result: "skipped" });
+  render(<Probe />);
+  await queue("a", "b");
+  expect(applyDetection).toHaveBeenCalledTimes(1);
+  expect(applyDetection.mock.calls[0][0].id).toBe("a");
+  await act(async () => release({ result: "saved" }));
+  await flush();
+  expect(applyDetection).toHaveBeenCalledTimes(2);
+  expect(applyDetection.mock.calls[1][0].id).toBe("b");
+  expect(acks().map((m) => [m.id, m.result])).toEqual([["a", "saved"], ["b", "skipped"]]);
+});
