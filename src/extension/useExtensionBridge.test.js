@@ -186,3 +186,14 @@ test("hello marks the inbox seen and is answered with ready", async () => {
   expect(readInbox().seen).toBe(true);
   expect(posted).toEqual([{ source: "watchwise-app", type: "ready" }]);
 });
+
+test("hello before the shelf can save is not answered until it can", async () => {
+  useAuth.mockReturnValue({ user: null, loading: true });
+  const { rerender } = render(<Probe />);
+  await send({ source: "watchwise-ext", type: "hello", version: "1" });
+  expect(readInbox().seen).toBe(true);
+  expect(posted.filter((m) => m.type === "ready")).toHaveLength(0);
+  useAuth.mockReturnValue({ user: null, loading: false });
+  rerender(<Probe />);
+  expect(posted.filter((m) => m.type === "ready")).toHaveLength(1);
+});
