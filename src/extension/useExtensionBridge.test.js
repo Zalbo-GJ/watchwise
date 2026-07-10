@@ -168,3 +168,12 @@ test("a rejected apply is not acked or marked processed, and the next item still
   expect(acks().map((m) => m.id)).toEqual(["b", "a"]);
   warn.mockRestore();
 });
+
+test("an id already processed elsewhere is acked duplicate without applying", async () => {
+  markProcessed("a");
+  render(<Probe />);
+  await queue("a");
+  await flush();
+  expect(applyDetection).not.toHaveBeenCalled();
+  expect(acks()).toEqual([{ source: "watchwise-app", type: "ack", id: "a", result: "duplicate" }]);
+});
