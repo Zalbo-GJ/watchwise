@@ -214,4 +214,18 @@ test("an empty queue message also marks seen", async () => {
 describe("requests", () => {
   const req = (o) => send({ source: "watchwise-ext", type: "request", reqId: 7, ...o });
   const responses = () => posted.filter((m) => m.type === "response");
+
+  test("search answers before canSave with at most 6 trimmed items", async () => {
+    useAuth.mockReturnValue({ user: null, loading: true });
+    searchMulti.mockResolvedValue(
+      Array.from({ length: 8 }, (_, i) => ({ id: i, mediaType: "tv", title: "T" + i, year: "2020", posterPath: "/p", overview: "x" }))
+    );
+    render(<Probe />);
+    await req({ op: "search", query: "bre" });
+    await flush();
+    const [r] = responses();
+    expect(r).toMatchObject({ source: "watchwise-app", reqId: 7, ok: true });
+    expect(r.data).toHaveLength(6);
+    expect(r.data[0]).toEqual({ id: 0, mediaType: "tv", title: "T0", year: "2020", posterPath: "/p" });
+  });
 });
