@@ -278,4 +278,15 @@ describe("requests", () => {
     expect(getDetails).not.toHaveBeenCalled();
     expect(responses()).toEqual([{ source: "watchwise-app", type: "response", reqId: 7, ok: false, error: "bad-request" }]);
   });
+
+  test("a failed season fetch answers tmdb", async () => {
+    getDetails.mockResolvedValue({ id: 5 });
+    airedSeasons.mockReturnValue([{ season: 1, name: "Season 1", episodes: 2 }]);
+    airedInSeason.mockReturnValue(2);
+    tmdbGet.mockRejectedValue(new Error("boom"));
+    render(<Probe />);
+    await req({ op: "seasons", tvId: 5 });
+    await flush();
+    expect(responses()).toEqual([{ source: "watchwise-app", type: "response", reqId: 7, ok: false, error: "tmdb" }]);
+  });
 });
