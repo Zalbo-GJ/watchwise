@@ -290,3 +290,26 @@ describe("requests", () => {
     expect(responses()).toEqual([{ source: "watchwise-app", type: "response", reqId: 7, ok: false, error: "tmdb" }]);
   });
 });
+
+test("want and rate items are validated by their own shape", async () => {
+  render(<Probe />);
+  await send({
+    source: "watchwise-ext",
+    type: "queue",
+    items: [
+      { id: "w1", action: "want", show: "Inception" },
+      { id: "w2", action: "want", tmdbId: 27205, mediaType: "movie" },
+      { id: "w3", action: "want", imdbId: "tt1375666" },
+      { id: "w4", action: "want", tmdbId: 27205, mediaType: "person" },
+      { id: "w5", action: "want", show: " " },
+      { id: "r1", action: "rate", ref: "x", rating: 5, kind: "movie", show: "Film" },
+      { id: "r2", action: "rate", ref: "x", rating: 6 },
+      { id: "r3", action: "rate", ref: "x", rating: 2.5 },
+      { id: "r4", action: "rate", rating: 3 },
+      { id: "r5", action: "bogus", kind: "movie", show: "S" },
+    ],
+  });
+  await flush();
+  expect(applyDetection.mock.calls.map((c) => c[0].id)).toEqual(["w1", "w2", "w3", "r1"]);
+  expect(acks().filter((m) => m.result === "skipped").map((m) => m.id)).toEqual(["w4", "w5", "r2", "r3", "r4", "r5"]);
+});
