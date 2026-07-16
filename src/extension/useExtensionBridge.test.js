@@ -270,4 +270,12 @@ describe("requests", () => {
     expect(searchMulti).not.toHaveBeenCalled();
     expect(responses()).toEqual([{ source: "watchwise-app", type: "response", reqId: 7, ok: true, data: [] }]);
   });
+
+  test("seasons without tvId is bad-request", async () => {
+    render(<Probe />);
+    await req({ op: "seasons" });
+    await flush();
+    expect(getDetails).not.toHaveBeenCalled();
+    expect(responses()).toEqual([{ source: "watchwise-app", type: "response", reqId: 7, ok: false, error: "bad-request" }]);
+  });
 });
