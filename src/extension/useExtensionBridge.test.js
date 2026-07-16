@@ -250,4 +250,16 @@ describe("requests", () => {
       data: [{ season: 1, name: "Season 1", episodes: [{ episode: 1, name: "A" }, { episode: 2, name: "B" }] }],
     });
   });
+
+  test("tmdb error and bad op", async () => {
+    searchMulti.mockRejectedValue(new Error("boom"));
+    render(<Probe />);
+    await req({ op: "search", query: "x" });
+    await req({ op: "nope", reqId: 8 });
+    await flush();
+    expect(responses()).toEqual([
+      { source: "watchwise-app", type: "response", reqId: 7, ok: false, error: "tmdb" },
+      { source: "watchwise-app", type: "response", reqId: 8, ok: false, error: "bad-request" },
+    ]);
+  });
 });
