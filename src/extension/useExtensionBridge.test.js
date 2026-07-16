@@ -262,4 +262,12 @@ describe("requests", () => {
       { source: "watchwise-app", type: "response", reqId: 8, ok: false, error: "bad-request" },
     ]);
   });
+
+  test("blank search answers [] without calling TMDB", async () => {
+    render(<Probe />);
+    await req({ op: "search", query: "   " });
+    await flush();
+    expect(searchMulti).not.toHaveBeenCalled();
+    expect(responses()).toEqual([{ source: "watchwise-app", type: "response", reqId: 7, ok: true, data: [] }]);
+  });
 });
