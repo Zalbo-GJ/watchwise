@@ -228,4 +228,26 @@ describe("requests", () => {
     expect(r.data).toHaveLength(6);
     expect(r.data[0]).toEqual({ id: 0, mediaType: "tv", title: "T0", year: "2020", posterPath: "/p" });
   });
+
+  test("seasons returns aired seasons with episode names", async () => {
+    getDetails.mockResolvedValue({ id: 5 });
+    airedSeasons.mockReturnValue([{ season: 1, name: "Season 1", episodes: 2 }]);
+    airedInSeason.mockReturnValue(2);
+    tmdbGet.mockResolvedValue({
+      episodes: [
+        { episode_number: 1, name: "A" },
+        { episode_number: 2, name: "B" },
+        { episode_number: 3, name: "Unaired" },
+      ],
+    });
+    render(<Probe />);
+    await req({ op: "seasons", tvId: 5 });
+    await flush();
+    expect(getDetails).toHaveBeenCalledWith("tv", 5);
+    expect(tmdbGet).toHaveBeenCalledWith("/tv/5/season/1");
+    expect(responses()[0]).toMatchObject({
+      ok: true,
+      data: [{ season: 1, name: "Season 1", episodes: [{ episode: 1, name: "A" }, { episode: 2, name: "B" }] }],
+    });
+  });
 });
