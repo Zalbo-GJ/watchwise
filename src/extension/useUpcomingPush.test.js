@@ -57,4 +57,10 @@ describe("useUpcomingPush", () => {
     spy = jest.spyOn(window, "postMessage").mockImplementation((m) => posted.push(m));
   });
   afterEach(() => spy.mockRestore());
+
+  test("does not post before the extension has been seen", () => {
+    mock(D1);
+    render(<Probe />);
+    expect(upcoming()).toEqual([]);
+  });
 });
