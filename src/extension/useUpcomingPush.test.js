@@ -24,3 +24,37 @@ test("upcomingFrom includes a last episode newer than progress, not one at or be
   const older = upcomingFrom(entries(entry(1)), new Map([[1, { last_episode_to_air: ep(1, 9, "2026-01-01") }]]));
   expect(older).toEqual([]);
 });
+
+test("upcomingFrom skips non-watching, movies and rows without dates", () => {
+  const e = entries(entry(1, { status: "watched" }), entry(2, { mediaType: "movie" }), entry(3), entry(4));
+  const d = new Map([
+    [1, { next_episode_to_air: ep(2, 7, "2026-12-01") }],
+    [2, { next_episode_to_air: ep(1, 1, "2026-12-01") }],
+    [3, { next_episode_to_air: ep(2, 7, null), last_episode_to_air: ep(2, 6, "") }],
+    [4, { next_episode_to_air: ep(2, 7, "2026-12-01") }],
+  ]);
+  expect(upcomingFrom(e, d).map((i) => i.tmdbId)).toEqual([4]);
+});
+
+describe("useUpcomingPush", () => {
+  let posted;
+  let spy;
+  function Probe() {
+    useUpcomingPush();
+    return null;
+  }
+  const mock = (det) => {
+    useShelf.mockReturnValue({ entries: entries(entry(1)) });
+    useEpisodeAlerts.mockReturnValue({ details: det });
+  };
+  const D1 = new Map([[1, { next_episode_to_air: ep(2, 7, "2026-12-01") }]]);
+  const upcoming = () => posted.filter((m) => m.type === "upcoming");
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    _reset();
+    posted = [];
+    spy = jest.spyOn(window, "postMessage").mockImplementation((m) => posted.push(m));
+  });
+  afterEach(() => spy.mockRestore());
+});
