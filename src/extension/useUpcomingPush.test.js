@@ -15,3 +15,12 @@ test("upcomingFrom includes the next episode", () => {
   const out = upcomingFrom(entries(entry(1)), new Map([[1, { next_episode_to_air: ep(2, 7, "2026-12-01", "Seven") }]]));
   expect(out).toEqual([{ tmdbId: 1, show: "Show 1", season: 2, episode: 7, name: "Seven", airDate: "2026-12-01" }]);
 });
+
+test("upcomingFrom includes a last episode newer than progress, not one at or before it", () => {
+  const newer = upcomingFrom(entries(entry(1)), new Map([[1, { last_episode_to_air: ep(2, 6, "2026-11-20") }]]));
+  expect(newer.map((i) => [i.season, i.episode])).toEqual([[2, 6]]);
+  const same = upcomingFrom(entries(entry(1)), new Map([[1, { last_episode_to_air: ep(2, 5, "2026-11-20") }]]));
+  expect(same).toEqual([]);
+  const older = upcomingFrom(entries(entry(1)), new Map([[1, { last_episode_to_air: ep(1, 9, "2026-01-01") }]]));
+  expect(older).toEqual([]);
+});
