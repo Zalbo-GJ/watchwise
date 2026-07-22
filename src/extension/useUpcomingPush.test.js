@@ -63,4 +63,18 @@ describe("useUpcomingPush", () => {
     render(<Probe />);
     expect(upcoming()).toEqual([]);
   });
+
+  test("posts once seen, and only when the list changes", () => {
+    mock(D1);
+    const { rerender } = render(<Probe />);
+    act(() => markSeen());
+    expect(upcoming()).toHaveLength(1);
+    expect(upcoming()[0]).toMatchObject({ source: "watchwise-app", type: "upcoming", items: [{ tmdbId: 1, season: 2, episode: 7 }] });
+    mock(new Map(D1));
+    rerender(<Probe />);
+    expect(upcoming()).toHaveLength(1);
+    mock(new Map([[1, { next_episode_to_air: ep(2, 8, "2026-12-08") }]]));
+    rerender(<Probe />);
+    expect(upcoming()).toHaveLength(2);
+  });
 });
