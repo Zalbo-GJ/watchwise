@@ -2,8 +2,9 @@
 
 A movie and TV gallery with a "Pick for me" recommender and a personal watch tracker.
 
-<!-- docs/screenshot.png is added before publishing -->
-![Pick for me screenshot](docs/screenshot.png)
+**Live demo:** [watchwise-rho.vercel.app](https://watchwise-rho.vercel.app)
+
+<p align="center"><a href="https://watchwise-rho.vercel.app"><img src="docs/screenshot.jpg" alt="Watchwise home page with a featured title carousel" width="900"></a></p>
 
 ## Features
 
