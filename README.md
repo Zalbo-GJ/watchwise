@@ -1,7 +1,7 @@
-<a href="https://watchwise-rho.vercel.app"><picture>
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
-  <img src="docs/hero-light.svg" alt="Watchwise: Movie and TV gallery where "Pick for me" turns titles you liked into 10 picks, each with a reason." width="100%">
-</picture></a>
+  <img src="docs/hero-light.svg" alt="Watchwise: Movie and TV gallery where &quot;Pick for me&quot; turns titles you liked into 10 picks, each with a reason." width="100%">
+</picture>
 
 <p align="center">
   <a href="https://watchwise-rho.vercel.app"><img src="https://img.shields.io/badge/▶_Open_live_demo-8b7cf6?style=for-the-badge" alt="Open live demo"></a>
@@ -22,6 +22,19 @@
   <tr>
     <td width="50%" valign="top">📺&nbsp; Where to watch for your region plus a trailer on every title</td>
     <td width="50%" valign="top">🔐&nbsp; Runs without Firebase keys; only sign-in is hidden</td>
+  </tr>
+</table>
+
+<h3 align="center">📸 Screens</h3>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top"><a href="docs/screens/01-home.jpg"><img src="docs/screens/01-home.jpg" alt="Home: Trending titles in a full-bleed carousel"></a><br><b>Home</b><br><sub>Trending titles in a full-bleed carousel</sub></td>
+    <td width="50%" align="center" valign="top"><a href="docs/screens/02-pick-for-me.jpg"><img src="docs/screens/02-pick-for-me.jpg" alt="Pick for me: Seed titles you liked and pick a mood"></a><br><b>Pick for me</b><br><sub>Seed titles you liked and pick a mood</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top"><a href="docs/screens/03-your-picks.jpg"><img src="docs/screens/03-your-picks.jpg" alt="Your picks: 10 picks, each with the reason it was chosen"></a><br><b>Your picks</b><br><sub>10 picks, each with the reason it was chosen</sub></td>
+    <td width="50%" align="center" valign="top"><a href="docs/screens/04-title-page.jpg"><img src="docs/screens/04-title-page.jpg" alt="Title page: Where to watch, trailer and your shelf"></a><br><b>Title page</b><br><sub>Where to watch, trailer and your shelf</sub></td>
   </tr>
 </table>
 
