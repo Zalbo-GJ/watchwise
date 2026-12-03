@@ -1,43 +1,76 @@
-# Watchwise
+<a href="https://watchwise-rho.vercel.app"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
+  <img src="docs/hero-light.svg" alt="Watchwise: Movie and TV gallery where "Pick for me" turns titles you liked into 10 picks, each with a reason." width="100%">
+</picture></a>
 
-A movie and TV gallery with a "Pick for me" recommender and a personal watch tracker.
+<p align="center">
+  <a href="https://watchwise-rho.vercel.app"><img src="https://img.shields.io/badge/▶_Open_live_demo-8b7cf6?style=for-the-badge" alt="Open live demo"></a>
+  <a href="#-quick-start"><img src="https://img.shields.io/badge/Quick_start-30363d?style=for-the-badge" alt="Quick start"></a>
+  <br>
+  <img src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB" alt="React"> <img src="https://img.shields.io/badge/Firebase-DD2C00?style=flat-square&logo=firebase&logoColor=white" alt="Firebase"> <img src="https://img.shields.io/badge/TMDB_API-01B4E4?style=flat-square&logo=themoviedatabase&logoColor=white" alt="TMDB API">
+</p>
 
-**Live demo:** [watchwise-rho.vercel.app](https://watchwise-rho.vercel.app)
+<table>
+  <tr>
+    <td width="50%" valign="top">🎬&nbsp; <b>Pick for me:</b> up to 5 seed titles, 2 moods, a time limit and your services give 10 picks with reasons</td>
+    <td width="50%" valign="top">🔎&nbsp; Reject, shuffle or take one surprise pick; the search lives in the URL so you can share it</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">⭐&nbsp; <b>My shelf:</b> Want, Watching or Watched, star ratings and a next-episode tracker</td>
+    <td width="50%" valign="top">🔐&nbsp; Google sign-in syncs the shelf across devices; it also works without an account</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">📺&nbsp; Where to watch for your region plus a trailer on every title</td>
+    <td width="50%" valign="top">🔐&nbsp; Runs without Firebase keys; only sign-in is hidden</td>
+  </tr>
+</table>
 
-<p align="center"><a href="https://watchwise-rho.vercel.app"><img src="docs/screenshot.jpg" alt="Watchwise home page with a featured title carousel" width="900"></a></p>
+<a id="-quick-start"></a>
 
-## Features
+<details>
+<summary><b>🚀 Quick start</b></summary>
 
-- **Pick for me.** Choose up to 5 titles you liked, up to 2 moods, a type (movie, TV or either), a time limit and your streaming services. You get 10 picks, each with a one-line reason. Reject a pick, shuffle for new ones, or take a single surprise pick. The search lives in the URL, so you can share it. Rejecting three titles in the same genre hides that genre for the session.
-- **My shelf.** Keep titles as Want, Watching or Watched, with a 1-5 star rating and a watched date. For series, "Next episode" tracks your season and episode and rolls over season boundaries. Titles you rate 4-5 stars can be added as seeds in one click, and watched titles are left out of results. Without an account the shelf is saved in your browser; signing in with Google moves it into your account and syncs it across devices.
-- **Where to watch.** Every pick and detail page shows streaming providers for your region and a trailer.
-- **Works without Firebase.** With no Firebase keys the app still runs and recommendations and the on-device shelf work. Only sign-in is hidden.
+```bash
+cp .env.example .env   # set REACT_APP_API_KEY (TMDB)
+npm install && npm start
+```
 
-## Tech stack
+Optional: add the `REACT_APP_FIREBASE_*` values for Google sign-in and a synced shelf. Run tests with `npm test`.
 
-React 18, Create React App 5, React Router 6 (hash routing), TMDB API, Firebase Auth (Google) and Cloud Firestore, Jest and Testing Library.
+</details>
 
-## How ranking works
+<details>
+<summary><b>🧰 Tech stack</b></summary>
 
-1. Candidates come from TMDB recommendations for each seed (similar titles when a seed has few), topped up with a mood-based discover query if fewer than 15 remain.
-2. Titles below 6.3 rating or with too few votes (200 movies, 100 TV), plus seeds, watched or dismissed titles and genres blocked by the chosen moods, are dropped.
-3. Score = 3 x the summed weight of the seeds that recommended it + 1.5 x mood-genre matches (max 2) + rating / 2. A 5-star shelf seed weighs 1.0 and a 4-star seed 0.6.
-4. The top candidates are then checked for providers and runtime to apply your filters, and the first 10 that pass are shown.
+| Layer | Tools |
+| --- | --- |
+| UI | React 18, React Router 6 (hash routing) |
+| Data | TMDB API, JustWatch provider data |
+| Accounts | Firebase Auth (Google), Cloud Firestore |
+| Tests | Jest, Testing Library |
+| Hosting | Vercel |
 
-## Setup
+</details>
 
-1. Copy the env template: `cp .env.example .env`
-2. Generate a [TMDB API key](https://www.themoviedb.org/settings/api) and set `REACT_APP_API_KEY`.
-3. Optional, for sign-in and the shelf: create a Firebase project, enable Google sign-in, and make sure `localhost` (plus any domain you host on) is in the authorized domains. Copy the web app config into `REACT_APP_FIREBASE_API_KEY`, `REACT_APP_FIREBASE_AUTH_DOMAIN`, `REACT_APP_FIREBASE_PROJECT_ID` and `REACT_APP_FIREBASE_APP_ID`.
-4. Optional: create a Firestore database and deploy the rules, which restrict each user to their own data: `npx firebase-tools deploy --only firestore:rules`
-5. Install and run: `npm install && npm start`
+<details>
+<summary><b>📊 How ranking works</b></summary>
 
-Run the tests with `npm test`.
+```mermaid
+flowchart LR
+  S[Seeds + moods] --> C[TMDB recommendations]
+  C --> F[Filter: rating, votes,<br/>watched, blocked genres]
+  F --> R[Score + rank]
+  R --> P[Providers + runtime check]
+  P --> O[10 picks with reasons]
+```
 
-## Build
+1. Candidates come from TMDB recommendations for each seed, topped up with a mood-based discover query if fewer than 15 remain.
+2. Titles under a 6.3 rating or with too few votes, plus seeds, watched or dismissed titles and blocked genres, are dropped.
+3. Score = 3 × seed weight + 1.5 × mood-genre matches (max 2) + rating / 2. A 5-star seed weighs 1.0, a 4-star seed 0.6.
+4. The top candidates are checked for providers and runtime, and the first 10 that pass are shown.
 
-`npm run build` writes a static site to `build/` that can be hosted anywhere.
+</details>
 
-## Attribution
+<sub>This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data is provided by JustWatch.</sub>
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming data is provided by JustWatch.
+<p align="right"><sub>Made by <a href="https://github.com/Zalbo-GJ">Zalbo</a> · more projects on my profile</sub></p>
